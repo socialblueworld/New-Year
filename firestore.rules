@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'bhaigopal83047@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDeviceType(v) {
+      return v is string && v in ['Mobile', 'Tablet', 'Desktop'];
+    }
+
+    function isValidVisitorLog(data) {
+      return data.keys().hasAll([
+          'wishSlug',
+          'recipientName',
+          'pagePath',
+          'ipAddress',
+          'deviceType',
+          'os',
+          'browser',
+          'screenSize',
+          'language',
+          'timezone',
+          'visitedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'wishSlug',
+          'recipientName',
+          'pagePath',
+          'ipAddress',
+          'deviceType',
+          'os',
+          'browser',
+          'screenSize',
+          'language',
+          'timezone',
+          'visitedAt'
+        ]) &&
+        data.wishSlug is string && data.wishSlug.size() <= 64 &&
+        data.recipientName is string && data.recipientName.size() <= 64 &&
+        data.pagePath is string && data.pagePath.size() >= 1 && data.pagePath.size() <= 120 &&
+        data.ipAddress is string && data.ipAddress.size() >= 1 && data.ipAddress.size() <= 64 &&
+        isValidDeviceType(data.deviceType) &&
+        data.os is string && data.os.size() >= 1 && data.os.size() <= 48 &&
+        data.browser is string && data.browser.size() >= 1 && data.browser.size() <= 48 &&
+        data.screenSize is string && data.screenSize.size() >= 1 && data.screenSize.size() <= 32 &&
+        data.language is string && data.language.size() <= 24 &&
+        data.timezone is string && data.timezone.size() <= 64 &&
+        data.visitedAt is timestamp;
+    }
+
+    function isValidReactionVideo(data) {
+      return data.keys().hasAll([
+          'reactionId',
+          'visitId',
+          'wishSlug',
+          'recipientName',
+          'ipAddress',
+          'deviceType',
+          'os',
+          'browser',
+          'durationSeconds',
+          'mimeType',
+          'fileSizeBytes',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reactionId',
+          'visitId',
+          'wishSlug',
+          'recipientName',
+          'ipAddress',
+          'deviceType',
+          'os',
+          'browser',
+          'durationSeconds',
+          'mimeType',
+          'fileSizeBytes',
+          'createdAt'
+        ]) &&
+        data.reactionId is string && data.reactionId.size() >= 8 && data.reactionId.size() <= 64 &&
+        data.reactionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.visitId is string && data.visitId.size() <= 128 &&
+        data.wishSlug is string && data.wishSlug.size() >= 1 && data.wishSlug.size() <= 64 &&
+        data.recipientName is string && data.recipientName.size() <= 64 &&
+        data.ipAddress is string && data.ipAddress.size() >= 1 && data.ipAddress.size() <= 64 &&
+        isValidDeviceType(data.deviceType) &&
+        data.os is string && data.os.size() >= 1 && data.os.size() <= 48 &&
+        data.browser is string && data.browser.size() >= 1 && data.browser.size() <= 48 &&
+        data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 15 &&
+        data.mimeType is string && data.mimeType in ['video/webm', 'video/mp4'] &&
+        data.fileSizeBytes is number && data.fileSizeBytes >= 100 && data.fileSizeBytes <= 6291456 &&
+        data.createdAt is timestamp;
+    }
+
+    // Visit logs: public visitors can create strictly validated logs with server timestamp;
+    // only verified Admins can read, list, or delete visitor logs. No client updates allowed.
+    match /visitor_logs/{visitId} {
+      allow create: if isValidId(visitId) &&
+        isValidVisitorLog(incoming()) &&
+        incoming().visitedAt == request.time;
+      allow get: if isValidId(visitId) && isAdmin();
+      allow list: if isAdmin();
+      allow delete: if isValidId(visitId) && isAdmin();
+      allow update: if false;
+    }
+
+    // Reaction video metadata: public visitors can create strictly validated metadata with server timestamp
+    // matching their reaction document ID; only verified Admins can read, list, or delete.
+    match /reaction_videos/{reactionId} {
+      allow create: if isValidId(reactionId) &&
+        isValidReactionVideo(incoming()) &&
+        incoming().reactionId == reactionId &&
+        incoming().createdAt == request.time;
+      allow get: if isValidId(reactionId) && isAdmin();
+      allow list: if isAdmin();
+      allow delete: if isValidId(reactionId) && isAdmin();
+      allow update: if false;
+    }
+
+    // Admin allowlist: locked down from client writes; readable by owner or admin.
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

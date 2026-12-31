@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "VisitorLog": {
+      "title": "VisitorLog",
+      "description": "Basic device, browser, server-observed IP, and page visit telemetry recorded for Wishora Admin Information analytics.",
+      "type": "object",
+      "properties": {
+        "wishSlug": {
+          "type": "string",
+          "description": "Public wish slug visited, or empty string for non-wish pages.",
+          "maxLength": 64
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Recipient name shown on the visited wish, or empty string.",
+          "maxLength": 64
+        },
+        "pagePath": {
+          "type": "string",
+          "description": "Relative application path opened by the visitor.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "Server-observed IP address returned by /api/client-meta.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "General device category.",
+          "enum": ["Mobile", "Tablet", "Desktop"]
+        },
+        "os": {
+          "type": "string",
+          "description": "Operating system family parsed from User-Agent.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "browser": {
+          "type": "string",
+          "description": "Browser family parsed from User-Agent.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "screenSize": {
+          "type": "string",
+          "description": "Viewport/screen dimensions string like 390x844.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "language": {
+          "type": "string",
+          "description": "Browser language tag.",
+          "maxLength": 24
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA timezone name reported by the browser.",
+          "maxLength": 64
+        },
+        "visitedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the visit was recorded."
+        }
+      },
+      "required": [
+        "wishSlug",
+        "recipientName",
+        "pagePath",
+        "ipAddress",
+        "deviceType",
+        "os",
+        "browser",
+        "screenSize",
+        "language",
+        "timezone",
+        "visitedAt"
+      ]
+    },
+    "ReactionVideo": {
+      "title": "ReactionVideo",
+      "description": "Metadata for an opt-in recipient reaction video clip (up to 15 seconds). Binary clip bytes are stored privately on the server.",
+      "type": "object",
+      "properties": {
+        "reactionId": {
+          "type": "string",
+          "description": "Server video identifier matching the uploaded clip.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "visitId": {
+          "type": "string",
+          "description": "Associated visitor_logs document ID when available.",
+          "maxLength": 128
+        },
+        "wishSlug": {
+          "type": "string",
+          "description": "Public wish slug where the recipient recorded their reaction.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Recipient name from the wish page.",
+          "maxLength": 64
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "Server-observed IP address.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "General device category.",
+          "enum": ["Mobile", "Tablet", "Desktop"]
+        },
+        "os": {
+          "type": "string",
+          "description": "Operating system family.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "browser": {
+          "type": "string",
+          "description": "Browser family.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Clip duration in seconds (1 to 15)."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Validated clip MIME type.",
+          "enum": ["video/webm", "video/mp4"]
+        },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "Uploaded clip size in bytes (<= 6 MB)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the reaction metadata was created."
+        }
+      },
+      "required": [
+        "reactionId",
+        "visitId",
+        "wishSlug",
+        "recipientName",
+        "ipAddress",
+        "deviceType",
+        "os",
+        "browser",
+        "durationSeconds",
+        "mimeType",
+        "fileSizeBytes",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/visitor_logs/{visitId}": {
+      "schema": { "$ref": "#/entities/VisitorLog" },
+      "description": "Public create-only visit log records readable and deletable exclusively by verified Admins."
+    },
+    "/reaction_videos/{reactionId}": {
+      "schema": { "$ref": "#/entities/ReactionVideo" },
+      "description": "Public create-only metadata records for opt-in 15-second reaction videos, readable and deletable exclusively by verified Admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role allowlist documents managed out-of-band in the Firebase Console."
+    }
+  }
+}

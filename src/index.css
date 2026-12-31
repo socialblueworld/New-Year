@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-midnight: #080817;
+  --color-navy: #10152f;
+  --color-surface: #141b38;
+  --color-gold: #ffd36a;
+  --color-gold-warm: #f5a623;
+  --color-violet: #8b35ff;
+  --color-royal-blue: #287bff;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #080817;
+  --bg-surface: #10152f;
+  --bg-elevated: #141b38;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-gold: #ffd36a;
+  --accent-gold-warm: #f5a623;
+  --accent-violet: #8b35ff;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-foil-text {
+  background: linear-gradient(180deg, #fff5d1 0%, #ffd36a 48%, #d98916 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-button {
+  background: linear-gradient(135deg, #ffe28d 0%, #f5a623 100%);
+  color: #0b0d1f;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease;
+}
+
+.gold-button:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 30px -10px rgba(245, 166, 35, 0.55);
+}
+
+.gold-button:active:not(:disabled) {
+  transform: translateY(0px) scale(0.99);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.hairline-panel {
+  background-color: rgba(16, 21, 47, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .gold-button {
+    transition: none;
+  }
+}
+
+/* Subtle custom dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080817;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 211, 106, 0.4);
+}
