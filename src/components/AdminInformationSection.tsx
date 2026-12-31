@@ -48,7 +48,11 @@ function DeviceIcon({ deviceType }: { deviceType: 'Mobile' | 'Tablet' | 'Desktop
   return <Laptop className="h-3.5 w-3.5 text-slate-300" />;
 }
 
-export function AdminInformationSection() {
+interface AdminInformationSectionProps {
+  onOpenReactions?: () => void;
+}
+
+export function AdminInformationSection({ onOpenReactions }: AdminInformationSectionProps) {
   const [fbUser, setFbUser] = useState<User | null>(() => auth.currentUser);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -294,6 +298,15 @@ export function AdminInformationSection() {
           reaction videos (max 15s) are streamed privately.
         </span>
         <div className="flex items-center gap-2">
+          {onOpenReactions && (
+            <button
+              type="button"
+              onClick={onOpenReactions}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#ffd36a]/35 bg-[#ffd36a]/15 px-3 py-1.5 text-xs font-semibold text-[#ffd36a] hover:bg-[#ffd36a]/25"
+            >
+              <span>Open Reactions</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={loadData}

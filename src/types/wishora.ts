@@ -1,27 +1,29 @@
 export type ThemeEffectType =
   | 'fireworks_gold'
   | 'hearts_romantic'
-  | 'aurora_magical'
   | 'balloons_celebration'
-  | 'fireworks_royal';
+  | 'winter_snow';
 
 export type RevealStepType =
   | 'envelope'
   | 'balloons_lanterns'
-  | 'gift_box'
   | 'countdown_fireworks'
   | 'cut_ribbon'
-  | 'scratch_foil';
+  | 'winter_snowglobe';
 
 export type RevealStepSequence = [RevealStepType, RevealStepType, RevealStepType];
 
 export type GiftBoxItemType =
   | 'message_scroll'
+  | 'crackers'
+  | 'bouquet'
   | 'ring'
   | 'chocolate_box'
-  | 'bouquet'
   | 'champagne'
-  | 'lucky_charm';
+  | 'lucky_charm'
+  | 'custom';
+
+export type GiftSoundPreset = 'fanfare' | 'crackers' | 'romantic' | 'chime';
 
 export type WishStatus = 'published' | 'disabled';
 
@@ -31,6 +33,12 @@ export interface CelebrationTarget {
   mode: CelebrationTargetMode;
   customIso?: string;
   timezoneLabel?: string;
+}
+
+export interface WishMemoryRecord {
+  slug: string;
+  photoDataUrl: string;
+  caption: string;
 }
 
 export interface WishTheme {
@@ -60,6 +68,11 @@ export interface Wish {
   ambientMusic: boolean;
   giftBoxItem?: GiftBoxItemType;
   giftBoxNote?: string;
+  giftSoundPreset?: GiftSoundPreset;
+  customGiftTitle?: string;
+  envelopeMessage?: string;
+  memoryPhotoUrl?: string;
+  memoryCaption?: string;
   celebrationTarget?: CelebrationTarget;
   status: WishStatus;
   createdAt: string;
@@ -76,6 +89,14 @@ export interface WishDraft {
   ambientMusic: boolean;
   giftBoxItem: GiftBoxItemType;
   giftBoxNote: string;
+  giftSoundPreset: GiftSoundPreset;
+  customGiftTitle: string;
+  customGiftImageUrl: string;
+  customGiftAudioUrl: string;
+  customGiftAudioName: string;
+  envelopeMessage: string;
+  memoryPhotoUrl: string;
+  memoryCaption: string;
   celebrationTarget: CelebrationTarget;
 }
 

@@ -12,7 +12,7 @@ export interface RevealStepMeta {
 export const DEFAULT_REVEAL_STEPS: RevealStepSequence = [
   'envelope',
   'balloons_lanterns',
-  'gift_box',
+  'winter_snowglobe',
 ];
 
 export const REVEAL_STEP_LIBRARY: RevealStepMeta[] = [
@@ -20,7 +20,7 @@ export const REVEAL_STEP_LIBRARY: RevealStepMeta[] = [
     id: 'envelope',
     name: 'Wax-Sealed Envelope',
     shortLabel: 'Envelope',
-    description: 'Crack the gold wax seal to unfold the glowing invitation card.',
+    description: 'Crack the crimson wax seal to unfold your personal letter card.',
     prompt: 'Tap the wax seal to open your letter',
     soundLabel: 'Seal pop & paper slide',
   },
@@ -33,12 +33,12 @@ export const REVEAL_STEP_LIBRARY: RevealStepMeta[] = [
     soundLabel: 'Balloon pops & shimmer',
   },
   {
-    id: 'gift_box',
-    name: '3D Gift Box Unwrap',
-    shortLabel: 'Gift Box',
-    description: 'Lift the lid of an interactive 3D gift box glowing inside.',
-    prompt: 'Tap the gift box to unwrap your surprise',
-    soundLabel: 'Unwrap whoosh & fanfare',
+    id: 'winter_snowglobe',
+    name: 'Winter Snow Globe',
+    shortLabel: 'Snow Globe',
+    description: 'Shake the frosted glass globe for a swirling blizzard, twinkling pines, and winter bells.',
+    prompt: 'Tap or shake the snow globe 3 times',
+    soundLabel: 'Sleigh bells & frost chime',
   },
   {
     id: 'countdown_fireworks',
@@ -56,14 +56,6 @@ export const REVEAL_STEP_LIBRARY: RevealStepMeta[] = [
     prompt: 'Swipe across or tap the ribbon to cut it',
     soundLabel: 'Crisp metallic snip',
   },
-  {
-    id: 'scratch_foil',
-    name: 'Scratch Gold Foil',
-    shortLabel: 'Scratch',
-    description: 'Rub off metallic gold foil with your finger or mouse to peek inside.',
-    prompt: 'Scratch the golden foil to reveal inside',
-    soundLabel: 'Soft foil shimmer',
-  },
 ];
 
 export function getRevealStepMeta(id: RevealStepType): RevealStepMeta {
@@ -72,14 +64,27 @@ export function getRevealStepMeta(id: RevealStepType): RevealStepMeta {
 
 export function normalizeRevealSteps(raw: unknown): RevealStepSequence {
   const validIds = new Set<RevealStepType>(REVEAL_STEP_LIBRARY.map((i) => i.id));
+  const result: RevealStepType[] = [];
+
   if (Array.isArray(raw)) {
-    const cleaned = raw.filter(
-      (item): item is RevealStepType => typeof item === 'string' && validIds.has(item as RevealStepType)
-    );
-    const unique = Array.from(new Set(cleaned));
-    if (unique.length === 3) {
-      return [unique[0], unique[1], unique[2]];
+    for (const item of raw) {
+      if (typeof item !== 'string') continue;
+      // Remap retired pre-reveal steps cleanly so older wishes stay valid
+      const mapped =
+        item === 'scratch_foil' || item === 'gift_box' ? 'winter_snowglobe' : item;
+      if (validIds.has(mapped as RevealStepType) && !result.includes(mapped as RevealStepType)) {
+        result.push(mapped as RevealStepType);
+      }
+      if (result.length === 3) break;
     }
   }
-  return [...DEFAULT_REVEAL_STEPS] as RevealStepSequence;
+
+  for (const fallback of [...DEFAULT_REVEAL_STEPS, 'countdown_fireworks', 'cut_ribbon'] as RevealStepType[]) {
+    if (result.length === 3) break;
+    if (!result.includes(fallback)) {
+      result.push(fallback);
+    }
+  }
+
+  return [result[0], result[1], result[2]];
 }

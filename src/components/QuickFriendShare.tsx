@@ -33,7 +33,6 @@ export function QuickFriendShare({
   baseSlug,
   currentRecipientName,
   giftBoxItem,
-  accentHex = '#FFD36A',
   compact = false,
 }: QuickFriendShareProps) {
   const [friendName, setFriendName] = useState('');
@@ -53,23 +52,26 @@ export function QuickFriendShare({
     <div
       className={
         compact
-          ? 'w-full rounded-2xl border border-white/15 bg-[#060714]/55 p-4 text-left sm:p-5'
-          : 'rounded-2xl border border-white/10 bg-[#0d1229] p-5 text-left sm:p-6'
+          ? 'cream-card w-full rounded-3xl p-5 text-left sm:p-6'
+          : 'cream-card rounded-3xl p-6 text-left sm:p-7'
       }
     >
       <div className="flex items-center gap-2">
-        <UserPlus className="h-4 w-4 shrink-0" style={{ color: accentHex }} />
-        <h3 className="font-display text-base font-semibold text-white sm:text-lg">
+        <UserPlus className="h-4.5 w-4.5 shrink-0 text-[#c82e58]" />
+        <h3 className="font-display text-lg font-bold text-[#1a244a] sm:text-xl">
           Share With a Friend
         </h3>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-slate-400">
-        Enter your friend’s name to create a personalized link you can send instantly.
+      <p className="mt-1 text-xs leading-relaxed text-[#555e7a]">
+        Type your friend’s name to get a personalized link and scannable QR card instantly.
       </p>
 
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={`friend-name-${baseSlug}`} className="sr-only">
+          <label
+            htmlFor={`friend-name-${baseSlug}`}
+            className="mb-1 block text-xs font-semibold text-[#1a244a]"
+          >
             Friend’s Name
           </label>
           <input
@@ -78,13 +80,16 @@ export function QuickFriendShare({
             maxLength={48}
             value={friendName}
             onChange={(e) => setFriendName(e.target.value)}
-            placeholder="Friend's name (e.g. Rahul)"
-            className="block min-h-11 w-full rounded-xl border border-white/15 bg-[#080817]/90 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#ffd36a] focus:outline-none focus:ring-2 focus:ring-[#ffd36a]/30"
+            placeholder="e.g. Rahul"
+            className="block min-h-11 w-full rounded-xl border border-[#ddd0ba] bg-[#fffdf9] px-3.5 py-2 text-sm text-[#1a244a] placeholder:text-[#8b93a8] focus:border-[#c82e58] focus:outline-none focus:ring-2 focus:ring-[#c82e58]/20"
           />
         </div>
         <div>
-          <label htmlFor={`sender-name-${baseSlug}`} className="sr-only">
-            Your Name (Optional)
+          <label
+            htmlFor={`sender-name-${baseSlug}`}
+            className="mb-1 block text-xs font-semibold text-[#1a244a]"
+          >
+            Your Name <span className="font-normal text-[#6e768e]">(Optional)</span>
           </label>
           <input
             id={`sender-name-${baseSlug}`}
@@ -92,27 +97,26 @@ export function QuickFriendShare({
             maxLength={48}
             value={senderName}
             onChange={(e) => setSenderName(e.target.value)}
-            placeholder="Your name (optional)"
-            className="block min-h-11 w-full rounded-xl border border-white/15 bg-[#080817]/90 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#ffd36a] focus:outline-none focus:ring-2 focus:ring-[#ffd36a]/30"
+            placeholder="e.g. Gopal"
+            className="block min-h-11 w-full rounded-xl border border-[#ddd0ba] bg-[#fffdf9] px-3.5 py-2 text-sm text-[#1a244a] placeholder:text-[#8b93a8] focus:border-[#c82e58] focus:outline-none focus:ring-2 focus:ring-[#c82e58]/20"
           />
         </div>
       </div>
 
       {cleanFriend && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#080817]/70 px-3 py-2 text-xs">
-          <span className="truncate text-slate-300">
-            Ready for <span className="font-semibold text-white">{cleanFriend}</span>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4d7c1] bg-[#fffdf9] px-3.5 py-2 text-xs">
+          <span className="truncate text-[#555e7a]">
+            Ready for <span className="font-bold text-[#1a244a]">{cleanFriend}</span>
             {cleanSender ? (
               <>
                 {' '}
-                from <span className="font-medium text-white">{cleanSender}</span>
+                from <span className="font-semibold text-[#1a244a]">{cleanSender}</span>
               </>
             ) : null}
           </span>
           <a
             href={shareUrl}
-            className="inline-flex shrink-0 items-center gap-1 font-semibold hover:underline"
-            style={{ color: accentHex }}
+            className="inline-flex shrink-0 items-center gap-1 font-bold text-[#c82e58] hover:underline"
           >
             <span>Open</span>
             <ExternalLink className="h-3 w-3" />
@@ -125,6 +129,7 @@ export function QuickFriendShare({
           wishUrl={shareUrl}
           recipientName={effectiveRecipient}
           senderName={cleanSender || undefined}
+          surface="cream"
           compact
         />
       </div>

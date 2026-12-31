@@ -28,29 +28,39 @@ export function Navbar({ route, onNavigate, onScrollToSection }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#080817]/92">
+    <header className="sticky top-0 z-40 border-b border-[#f2c264]/20 bg-[#152048]/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-        {/* Zone 1: Single text element wordmark */}
+        {/* Zone 1: Gold crest icon + single-line wordmark */}
         <button
           type="button"
           onClick={() => goHomeSection()}
-          className="font-display gold-foil-text shrink-0 whitespace-nowrap text-xl font-semibold tracking-wide focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd36a]"
+          className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2c264]"
         >
-          Wishora
+          <span
+            aria-hidden="true"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f2c264] shadow-sm"
+          >
+            <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 text-[#1a244a]" fill="currentColor">
+              <path d="M12 2.5l2.2 6.8L21 12l-6.8 2.7L12 21.5l-2.2-6.8L3 12l6.8-2.7L12 2.5z" />
+            </svg>
+          </span>
+          <span className="font-display text-xl font-bold tracking-tight text-[#fffdf9]">
+            Wishora
+          </span>
         </button>
 
         {/* Zone 2: 4 clean single-line text links */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-7 text-sm font-medium text-slate-300 md:flex"
+          className="hidden items-center gap-7 text-sm font-medium text-[#d7ddf0] md:flex"
         >
           <button
             type="button"
             onClick={() => goHomeSection()}
-            className={`shrink-0 whitespace-nowrap border-b pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd36a] ${
+            className={`shrink-0 whitespace-nowrap border-b-2 pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2c264] ${
               route.view === 'home'
-                ? 'border-[#ffd36a] text-white'
-                : 'border-transparent hover:border-white/30 hover:text-white'
+                ? 'border-[#f2c264] text-[#fffdf9]'
+                : 'border-transparent hover:border-[#f2c264]/45 hover:text-[#fffdf9]'
             }`}
           >
             Home
@@ -61,10 +71,10 @@ export function Navbar({ route, onNavigate, onScrollToSection }: NavbarProps) {
               setMobileOpen(false);
               onNavigate({ view: 'create' });
             }}
-            className={`shrink-0 whitespace-nowrap border-b pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd36a] ${
+            className={`shrink-0 whitespace-nowrap border-b-2 pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2c264] ${
               route.view === 'create'
-                ? 'border-[#ffd36a] text-white'
-                : 'border-transparent hover:border-white/30 hover:text-white'
+                ? 'border-[#f2c264] text-[#fffdf9]'
+                : 'border-transparent hover:border-[#f2c264]/45 hover:text-[#fffdf9]'
             }`}
           >
             Create Wish
@@ -72,42 +82,27 @@ export function Navbar({ route, onNavigate, onScrollToSection }: NavbarProps) {
           <button
             type="button"
             onClick={() => goHomeSection('designs')}
-            className="shrink-0 whitespace-nowrap border-b border-transparent pb-0.5 transition-colors hover:border-white/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd36a]"
+            className="shrink-0 whitespace-nowrap border-b-2 border-transparent pb-0.5 transition-colors hover:border-[#f2c264]/45 hover:text-[#fffdf9] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2c264]"
           >
             Designs
           </button>
           <button
             type="button"
-            onClick={() => goHomeSection('how-it-works')}
-            className="shrink-0 whitespace-nowrap border-b border-transparent pb-0.5 transition-colors hover:border-white/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd36a]"
+            onClick={() => goHomeSection('faq')}
+            className="shrink-0 whitespace-nowrap border-b-2 border-transparent pb-0.5 transition-colors hover:border-[#f2c264]/45 hover:text-[#fffdf9] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f2c264]"
           >
-            How It Works
+            FAQ
           </button>
         </nav>
 
-        {/* Zone 3: Single primary action */}
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onNavigate({ view: 'admin' });
-            }}
-            className={`hidden shrink-0 whitespace-nowrap rounded-lg border px-4 py-2 text-xs font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd36a] md:inline-flex ${
-              route.view === 'admin'
-                ? 'border-[#ffd36a] bg-[#ffd36a]/15 text-[#ffd36a]'
-                : 'border-[#ffd36a]/45 text-[#ffd36a] hover:bg-[#ffd36a]/10'
-            }`}
-          >
-            Admin
-          </button>
-
+        {/* Zone 3: Mobile menu trigger (Admin accessible via direct /admin URL) */}
+        <div className="flex shrink-0 items-center gap-2 md:hidden">
           <button
             type="button"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-slate-200 hover:bg-white/5 md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#f2c264]/30 text-[#fffdf9] hover:bg-white/10"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -118,13 +113,13 @@ export function Navbar({ route, onNavigate, onScrollToSection }: NavbarProps) {
       {mobileOpen && (
         <nav
           aria-label="Mobile"
-          className="border-t border-white/10 bg-[#0b0e24] px-4 py-3 md:hidden"
+          className="border-t border-[#f2c264]/20 bg-[#131c40] px-4 py-3 md:hidden"
         >
           <div className="flex flex-col gap-1">
             <button
               type="button"
               onClick={() => goHomeSection()}
-              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/5"
+              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#fffdf9] hover:bg-white/10"
             >
               Home
             </button>
@@ -134,33 +129,23 @@ export function Navbar({ route, onNavigate, onScrollToSection }: NavbarProps) {
                 setMobileOpen(false);
                 onNavigate({ view: 'create' });
               }}
-              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/5"
+              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#fffdf9] hover:bg-white/10"
             >
               Create Wish
             </button>
             <button
               type="button"
               onClick={() => goHomeSection('designs')}
-              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/5"
+              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#fffdf9] hover:bg-white/10"
             >
               Designs
             </button>
             <button
               type="button"
-              onClick={() => goHomeSection('how-it-works')}
-              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/5"
+              onClick={() => goHomeSection('faq')}
+              className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#fffdf9] hover:bg-white/10"
             >
-              How It Works
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onNavigate({ view: 'admin' });
-              }}
-              className="mt-1 rounded-lg border border-[#ffd36a]/40 px-3 py-2.5 text-left text-sm font-semibold text-[#ffd36a] hover:bg-[#ffd36a]/10"
-            >
-              Admin
+              FAQ
             </button>
           </div>
         </nav>

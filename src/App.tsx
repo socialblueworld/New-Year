@@ -6,6 +6,7 @@ import { HomePage } from './components/HomePage';
 import { LegalView } from './components/LegalView';
 import { Navbar } from './components/Navbar';
 import { RecipientWishPage } from './components/RecipientWishPage';
+import { WinterCornerDecorations } from './components/WinterCornerDecorations';
 import { wishoraAudio } from './lib/audio';
 import { testFirestoreConnection } from './lib/firebase';
 import { wishoraStore } from './lib/store';
@@ -148,10 +149,19 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#080817] text-[#f8fafc]">
+    <div className="relative flex min-h-screen flex-col bg-[#1a2653] text-[#fffdf9]">
       <Navbar route={route} onNavigate={navigate} onScrollToSection={scrollToSection} />
 
-      <div className="flex-1">
+      {route.view !== 'admin' && (
+        <WinterCornerDecorations
+          variant="page"
+          position="fixed"
+          reducedMotion={reducedMotion}
+          topOffsetClass="top-16"
+        />
+      )}
+
+      <div className="relative z-10 flex-1">
         {route.view === 'home' && (
           <HomePage
             themes={themes}

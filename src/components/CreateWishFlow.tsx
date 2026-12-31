@@ -13,7 +13,7 @@ import {
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { DEFAULT_GIFT_BOX_ITEM, getGiftBoxItemMeta } from '../catalog/giftItems';
 import { DEFAULT_REVEAL_STEPS, getRevealStepMeta } from '../catalog/revealSteps';
-import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from '../catalog/themes';
+import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, DEFAULT_PERSONAL_MESSAGE } from '../catalog/themes';
 import { wishoraAudio } from '../lib/audio';
 import {
   CELEBRATION_PRESETS,
@@ -23,8 +23,13 @@ import {
   getActivePresetId,
   toDatetimeLocalValue,
 } from '../lib/countdown';
+import { saveCustomGiftAsset } from '../lib/customGift';
+import { saveWishMemory } from '../lib/memories';
 import { wishoraStore } from '../lib/store';
 import type { AppRoute, RevealStepSequence, Wish, WishDraft, WishTheme } from '../types/wishora';
+import { MemoryPhotoCard } from './MemoryPhotoCard';
+import { MemoryPhotoUploader } from './MemoryPhotoUploader';
+import { EnvelopeNoteEditor } from './reveal/EnvelopeNoteEditor';
 import { GiftBoxItemPicker } from './reveal/GiftBoxItemPicker';
 import { GiftBoxItemPop } from './reveal/GiftBoxItemPop';
 import { RevealSequencePlayer } from './reveal/RevealSequencePlayer';
@@ -79,6 +84,14 @@ export function CreateWishFlow({
     ambientMusic: true,
     giftBoxItem: DEFAULT_GIFT_BOX_ITEM,
     giftBoxNote: '',
+    giftSoundPreset: 'fanfare',
+    customGiftTitle: '',
+    customGiftImageUrl: '',
+    customGiftAudioUrl: '',
+    customGiftAudioName: '',
+    envelopeMessage: '',
+    memoryPhotoUrl: '',
+    memoryCaption: '',
     celebrationTarget: { ...DEFAULT_CELEBRATION_TARGET },
   });
   const [recipientError, setRecipientError] = useState('');
@@ -134,8 +147,37 @@ export function CreateWishFlow({
       ambientMusic: draft.ambientMusic,
       giftBoxItem: draft.giftBoxItem,
       giftBoxNote: draft.giftBoxNote,
+      giftSoundPreset: draft.giftSoundPreset,
+      customGiftTitle: draft.customGiftTitle,
+      envelopeMessage: draft.envelopeMessage,
+      memoryCaption: draft.memoryCaption,
       celebrationTarget: draft.celebrationTarget,
     });
+    if (draft.memoryPhotoUrl) {
+      saveWishMemory({
+        slug: wish.uniqueSlug,
+        photoDataUrl: draft.memoryPhotoUrl,
+        caption: draft.memoryCaption,
+      }).catch(() => {
+        // Keep wish creation instant even if remote memory sync fails offline
+      });
+    }
+    if (
+      draft.giftBoxItem === 'custom' ||
+      draft.customGiftImageUrl ||
+      draft.customGiftAudioUrl
+    ) {
+      saveCustomGiftAsset({
+        slug: wish.uniqueSlug,
+        imageDataUrl: draft.customGiftImageUrl || undefined,
+        audioDataUrl: draft.customGiftAudioUrl || undefined,
+        audioName: draft.customGiftAudioName || undefined,
+        title: draft.customGiftTitle.trim() || undefined,
+        soundPreset: draft.giftSoundPreset,
+      }).catch(() => {
+        // Safe fallback if browser blocks IndexedDB
+      });
+    }
     setCreatedWish(wish);
     onDataChanged();
 
@@ -152,7 +194,10 @@ export function CreateWishFlow({
     window.setTimeout(() => {
       setGiftOpened(true);
       setBurstKey((k) => k + 1);
-      wishoraAudio.playGiftOpenFanfare();
+      wishoraAudio.playGiftBoxSound(draft.giftBoxItem, {
+        customAudioUrl: draft.customGiftAudioUrl,
+        preset: draft.giftSoundPreset,
+      });
     }, 380);
     window.setTimeout(() => {
       setRevealReadyCard(true);
@@ -169,6 +214,14 @@ export function CreateWishFlow({
       ambientMusic: true,
       giftBoxItem: DEFAULT_GIFT_BOX_ITEM,
       giftBoxNote: '',
+      giftSoundPreset: 'fanfare',
+      customGiftTitle: '',
+      customGiftImageUrl: '',
+      customGiftAudioUrl: '',
+      customGiftAudioName: '',
+      envelopeMessage: '',
+      memoryPhotoUrl: '',
+      memoryCaption: '',
       celebrationTarget: { ...DEFAULT_CELEBRATION_TARGET },
     });
     setTargetInput(toDatetimeLocalValue(DEFAULT_CELEBRATION_TARGET));
@@ -196,7 +249,7 @@ export function CreateWishFlow({
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
           background:
-            'radial-gradient(ellipse 70% 45% at 50% 0%, rgba(139, 53, 255, 0.16), transparent 65%), #080817',
+            'radial-gradient(ellipse 70% 45% at 50% 0%, rgba(242, 194, 100, 0.14), transparent 65%), #1a2653',
         }}
       />
 
@@ -249,10 +302,10 @@ export function CreateWishFlow({
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono-tabular text-xs font-semibold ${
                       isActive
-                        ? 'border-[#ffd36a] bg-[#ffd36a] text-[#080817]'
+                        ? 'border-[#f2c264] bg-[#f2c264] text-[#1a2653]'
                         : isDone
                           ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300'
-                          : 'border-white/15 bg-white/5 text-slate-500'
+                          : 'border-[#fffdf9]/20 bg-[#131c40]/60 text-[#c7d0e8]'
                     }`}
                   >
                     {isDone ? <Check className="h-3.5 w-3.5" /> : item.id}
@@ -302,10 +355,10 @@ export function CreateWishFlow({
                           if (recipientError) setRecipientError('');
                         }}
                         placeholder="e.g. Priya"
-                        className={`mt-2 block w-full rounded-xl border bg-[#080817]/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 ${
+                        className={`mt-2 block w-full rounded-xl border bg-[#131c40]/85 px-4 py-3 text-sm text-[#fffdf9] placeholder:text-[#98a6cc] focus:outline-none focus:ring-2 ${
                           recipientError
-                            ? 'border-red-500/70 focus:ring-red-500/40'
-                            : 'border-white/15 focus:border-[#ffd36a] focus:ring-[#ffd36a]/30'
+                            ? 'border-red-400/80 focus:ring-red-400/40'
+                            : 'border-[#f2c264]/28 focus:border-[#f2c264] focus:ring-[#f2c264]/30'
                         }`}
                       />
                       <div className="mt-1.5 flex items-center justify-between text-xs">
@@ -337,7 +390,7 @@ export function CreateWishFlow({
                         value={draft.senderName}
                         onChange={(e) => setDraft((d) => ({ ...d, senderName: e.target.value }))}
                         placeholder="e.g. Gopal"
-                        className="mt-2 block w-full rounded-xl border border-white/15 bg-[#080817]/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#ffd36a] focus:outline-none focus:ring-2 focus:ring-[#ffd36a]/30"
+                        className="mt-2 block w-full rounded-xl border border-[#f2c264]/28 bg-[#131c40]/85 px-4 py-3 text-sm text-[#fffdf9] placeholder:text-[#98a6cc] focus:border-[#f2c264] focus:outline-none focus:ring-2 focus:ring-[#f2c264]/30"
                       />
                     </div>
 
@@ -358,7 +411,7 @@ export function CreateWishFlow({
                           setDraft((d) => ({ ...d, personalMessage: e.target.value }))
                         }
                         placeholder="Write something heartfelt for their 2027..."
-                        className="mt-2 block w-full resize-none rounded-xl border border-white/15 bg-[#080817]/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#ffd36a] focus:outline-none focus:ring-2 focus:ring-[#ffd36a]/30"
+                        className="mt-2 block w-full resize-none rounded-xl border border-[#f2c264]/28 bg-[#131c40]/85 px-4 py-3 text-sm text-[#fffdf9] placeholder:text-[#98a6cc] focus:border-[#f2c264] focus:outline-none focus:ring-2 focus:ring-[#f2c264]/30"
                       />
                       <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
                         <span>Leave blank to use our classic New Year message</span>
@@ -373,6 +426,13 @@ export function CreateWishFlow({
                         </span>
                       </div>
                     </div>
+
+                    <MemoryPhotoUploader
+                      photoDataUrl={draft.memoryPhotoUrl}
+                      caption={draft.memoryCaption}
+                      onChangePhoto={(url) => setDraft((d) => ({ ...d, memoryPhotoUrl: url }))}
+                      onChangeCaption={(cap) => setDraft((d) => ({ ...d, memoryCaption: cap }))}
+                    />
                   </div>
 
                   <div className="mt-8 flex justify-end">
@@ -426,7 +486,7 @@ export function CreateWishFlow({
                 <span className="text-xs text-[#ffd36a]">Selected: {selectedTheme.name}</span>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {activeThemes.map((theme) => {
                   const selected = draft.themeId === theme.id;
                   return (
@@ -455,7 +515,11 @@ export function CreateWishFlow({
                       </div>
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#060714]/95 via-[#060714]/40 to-transparent"
+                        className={`absolute inset-0 ${
+                          theme.effectType === 'winter_snow'
+                            ? 'bg-gradient-to-t from-[#0d1f3a]/88 via-[#0d1f3a]/22 to-transparent'
+                            : 'bg-gradient-to-t from-[#060714]/95 via-[#060714]/40 to-transparent'
+                        }`}
                       />
                       {selected && (
                         <div className="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-[#ffd36a] text-[#080817]">
@@ -485,25 +549,56 @@ export function CreateWishFlow({
               </div>
 
               <div className="mt-8">
-                <GiftBoxItemPicker
-                  selectedItem={draft.giftBoxItem}
-                  giftNote={draft.giftBoxNote}
-                  theme={selectedTheme}
-                  giftBoxInSteps={draft.revealSteps.includes('gift_box')}
-                  onChangeItem={(item) => setDraft((d) => ({ ...d, giftBoxItem: item }))}
-                  onChangeNote={(note) => setDraft((d) => ({ ...d, giftBoxNote: note }))}
-                  onAddGiftBoxStep={() =>
+                <EnvelopeNoteEditor
+                  recipientName={draft.recipientName}
+                  senderName={draft.senderName}
+                  envelopeMessage={draft.envelopeMessage}
+                  personalMessage={draft.personalMessage}
+                  envelopeInSteps={draft.revealSteps.includes('envelope')}
+                  onChangeMessage={(msg) => setDraft((d) => ({ ...d, envelopeMessage: msg }))}
+                  onAddEnvelopeStep={() =>
                     setDraft((d) => {
-                      if (d.revealSteps.includes('gift_box')) return d;
-                      const next: RevealStepSequence = [d.revealSteps[0], d.revealSteps[1], 'gift_box'];
+                      if (d.revealSteps.includes('envelope')) return d;
+                      const next: RevealStepSequence = ['envelope', d.revealSteps[0], d.revealSteps[1]];
                       return { ...d, revealSteps: next };
                     })
                   }
                 />
               </div>
 
+              <div className="mt-8">
+                <GiftBoxItemPicker
+                  selectedItem={draft.giftBoxItem}
+                  giftNote={draft.giftBoxNote}
+                  soundPreset={draft.giftSoundPreset}
+                  customTitle={draft.customGiftTitle}
+                  customImageUrl={draft.customGiftImageUrl}
+                  customAudioUrl={draft.customGiftAudioUrl}
+                  customAudioName={draft.customGiftAudioName}
+                  theme={selectedTheme}
+                  onChangeItem={(item) => setDraft((d) => ({ ...d, giftBoxItem: item }))}
+                  onChangeNote={(note) => setDraft((d) => ({ ...d, giftBoxNote: note }))}
+                  onChangeSoundPreset={(preset) =>
+                    setDraft((d) => ({ ...d, giftSoundPreset: preset }))
+                  }
+                  onChangeCustomTitle={(title) =>
+                    setDraft((d) => ({ ...d, customGiftTitle: title }))
+                  }
+                  onChangeCustomImage={(url) =>
+                    setDraft((d) => ({ ...d, customGiftImageUrl: url }))
+                  }
+                  onChangeCustomAudio={(url, name) =>
+                    setDraft((d) => ({
+                      ...d,
+                      customGiftAudioUrl: url,
+                      customGiftAudioName: name,
+                    }))
+                  }
+                />
+              </div>
+
               {/* Optional Celebration Target Time */}
-              <div className="mt-10 rounded-2xl border border-white/10 bg-[#0d1229] p-5 sm:p-6">
+              <div className="mt-10 rounded-2xl border border-[#f2c264]/22 bg-[#131c40]/85 p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -547,10 +642,10 @@ export function CreateWishFlow({
                           setTargetInput(toDatetimeLocalValue(preset.target));
                           setTargetError('');
                         }}
-                        className={`min-h-[40px] whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-[36px] ${
+                        className={`min-h-[40px] whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-[36px] ${
                           active
-                            ? 'border-[#ffd36a] bg-[#ffd36a]/15 text-[#ffd36a]'
-                            : 'border-white/15 bg-[#080817] text-slate-300 hover:border-white/30 hover:text-white'
+                            ? 'border-[#f2c264] bg-[#f2c264]/20 text-[#f2c264]'
+                            : 'border-[#fffdf9]/20 bg-[#1a2653] text-[#dce2f2] hover:border-[#f2c264]/45 hover:text-[#fffdf9]'
                         }`}
                       >
                         {preset.shortLabel}
@@ -577,7 +672,7 @@ export function CreateWishFlow({
                           setDraft((d) => ({ ...d, celebrationTarget: parsed }));
                         }
                       }}
-                      className="mt-1.5 block min-h-[42px] w-full rounded-lg border border-white/15 bg-[#080817] px-3 py-2 text-sm text-white [color-scheme:dark] focus:border-[#ffd36a] focus:outline-none focus:ring-2 focus:ring-[#ffd36a]/30"
+                      className="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#f2c264]/28 bg-[#1a2653] px-3 py-2 text-sm text-[#fffdf9] [color-scheme:dark] focus:border-[#f2c264] focus:outline-none focus:ring-2 focus:ring-[#f2c264]/30"
                     />
                   </label>
                   <p className="pb-2 text-xs text-slate-400 sm:max-w-[240px] sm:text-right">
@@ -631,9 +726,14 @@ export function CreateWishFlow({
                     {selectedTheme.name} · For {draft.recipientName}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
-                    Reveal flow: <span className="text-slate-200">{revealOrderSummary}</span> → 2026–2027 Transition ·{' '}
-                    Gift inside: <span className="text-[#ffd36a]/90">{getGiftBoxItemMeta(draft.giftBoxItem).shortLabel}</span> ·{' '}
-                    Ambient chimes: {draft.ambientMusic ? 'On' : 'Off'}
+                    Reveal flow: <span className="text-slate-200">{revealOrderSummary} → Gift Box</span> → 2026–2027 Transition ·{' '}
+                    Gift inside:{' '}
+                    <span className="text-[#ffd36a]/90">
+                      {draft.giftBoxItem === 'custom' && draft.customGiftTitle.trim()
+                        ? draft.customGiftTitle.trim()
+                        : getGiftBoxItemMeta(draft.giftBoxItem).shortLabel}
+                    </span>{' '}
+                    · Ambient chimes: {draft.ambientMusic ? 'On' : 'Off'}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
                     Clock target:{' '}
@@ -670,6 +770,20 @@ export function CreateWishFlow({
                 className="min-h-[460px]"
               />
 
+              {draft.memoryPhotoUrl && (
+                <div className="mt-6">
+                  <p className="mb-3 text-center text-xs font-medium text-slate-400">
+                    Attached keepsake photo (tap to expand)
+                  </p>
+                  <MemoryPhotoCard
+                    photoDataUrl={draft.memoryPhotoUrl}
+                    caption={draft.memoryCaption}
+                    accentHex={selectedTheme.accentHex}
+                    reducedMotion={reducedMotion}
+                  />
+                </div>
+              )}
+
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
                 <button
                   type="button"
@@ -699,7 +813,7 @@ export function CreateWishFlow({
               initial={reducedMotion ? false : { opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.25 }}
-              className="relative mt-8 overflow-hidden rounded-2xl border border-white/15 bg-[#0d112a] p-6 sm:p-10"
+              className="relative mt-8 overflow-hidden rounded-3xl border border-[#f2c264]/30 bg-[#131c40] p-6 sm:p-10"
             >
               <div className="pointer-events-none absolute inset-0">
                 <ThemeCanvas
@@ -713,7 +827,7 @@ export function CreateWishFlow({
               </div>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[#080817]/60"
+                className="pointer-events-none absolute inset-0 bg-[#131c40]/55"
               />
 
               <div className="relative z-10 mx-auto max-w-xl text-center">
@@ -749,6 +863,10 @@ export function CreateWishFlow({
                             note={createdWish.giftBoxNote}
                             accentHex={selectedTheme.accentHex}
                             secondaryHex={selectedTheme.secondaryHex}
+                            customTitle={createdWish.customGiftTitle || draft.customGiftTitle}
+                            customImageUrl={draft.customGiftImageUrl}
+                            customAudioUrl={draft.customGiftAudioUrl}
+                            soundPreset={createdWish.giftSoundPreset ?? draft.giftSoundPreset}
                             reducedMotion={reducedMotion}
                           />
                         </div>
@@ -782,9 +900,9 @@ export function CreateWishFlow({
                       . They can open it free with no login required.
                     </p>
 
-                    <div className="mt-6 rounded-xl border border-white/15 bg-[#080817]/90 px-4 py-3 text-left">
-                      <p className="text-xs text-slate-400">Unique wish URL</p>
-                      <p className="mt-1 truncate font-mono-tabular text-sm text-[#ffd36a]">
+                    <div className="mt-6 rounded-2xl border border-[#f2c264]/30 bg-[#1a2653]/90 px-4 py-3 text-left">
+                      <p className="text-xs text-[#c7d0e8]">Unique wish URL</p>
+                      <p className="mt-1 truncate font-mono-tabular text-sm text-[#f2c264]">
                         {wishPublicUrl}
                       </p>
                       <p className="mt-2 border-t border-white/10 pt-2 text-xs text-slate-400">
@@ -793,13 +911,16 @@ export function CreateWishFlow({
                           {createdWish.revealSteps
                             .map((id) => getRevealStepMeta(id).shortLabel)
                             .join(' → ')}{' '}
-                          → 2026–2027 Transition
+                          → Gift Box → 2026–2027 Transition
                         </span>
                       </p>
                       <p className="mt-1 text-xs text-slate-400">
                         Gift box surprise:{' '}
                         <span className="text-[#ffd36a]">
-                          {getGiftBoxItemMeta(createdWish.giftBoxItem).name}
+                          {createdWish.giftBoxItem === 'custom' &&
+                          (createdWish.customGiftTitle || draft.customGiftTitle.trim())
+                            ? createdWish.customGiftTitle || draft.customGiftTitle.trim()
+                            : getGiftBoxItemMeta(createdWish.giftBoxItem).name}
                         </span>
                       </p>
                       <p className="mt-1 text-xs text-slate-400">
@@ -816,6 +937,7 @@ export function CreateWishFlow({
                       <ShareButtons
                         wishUrl={wishPublicUrl}
                         recipientName={createdWish.recipientName}
+                        senderName={createdWish.senderName ?? undefined}
                       />
                     </div>
 
@@ -846,14 +968,24 @@ export function CreateWishFlow({
 
       {/* Live Full Reveal Preview Overlay (3 interactive steps + 6s Goodbye 2026 -> Hello 2027 transition) */}
       {testingReveal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#080817]">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#131c40]">
           <RevealSequencePlayer
             theme={selectedTheme}
             recipientName={draft.recipientName.trim() || 'Friend'}
+            senderName={draft.senderName.trim() || null}
             revealSteps={draft.revealSteps}
             ambientMusicDefault={draft.ambientMusic}
             giftBoxItem={draft.giftBoxItem}
             giftBoxNote={draft.giftBoxNote}
+            giftSoundPreset={draft.giftSoundPreset}
+            customGiftTitle={draft.customGiftTitle}
+            customGiftImageUrl={draft.customGiftImageUrl}
+            customGiftAudioUrl={draft.customGiftAudioUrl}
+            envelopeMessage={
+              draft.envelopeMessage.trim() ||
+              draft.personalMessage.trim() ||
+              DEFAULT_PERSONAL_MESSAGE
+            }
             soundEnabled={soundEnabled}
             reducedMotion={reducedMotion}
             onToggleSound={onToggleSound}

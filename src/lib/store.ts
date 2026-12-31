@@ -1,4 +1,10 @@
-import { DEFAULT_GIFT_BOX_ITEM, MAX_GIFT_NOTE_LENGTH, normalizeGiftBoxItem } from '../catalog/giftItems';
+import {
+  DEFAULT_GIFT_BOX_ITEM,
+  MAX_CUSTOM_GIFT_TITLE_LENGTH,
+  MAX_GIFT_NOTE_LENGTH,
+  normalizeGiftBoxItem,
+  normalizeGiftSoundPreset,
+} from '../catalog/giftItems';
 import { DEFAULT_CELEBRATION_TARGET, normalizeCelebrationTarget } from './countdown';
 import { DEFAULT_REVEAL_STEPS, normalizeRevealSteps } from '../catalog/revealSteps';
 import { DEFAULT_THEMES } from '../catalog/themes';
@@ -6,6 +12,7 @@ import type {
   AdminDashboardStats,
   CelebrationTarget,
   GiftBoxItemType,
+  GiftSoundPreset,
   RevealStepSequence,
   Wish,
   WishTheme,
@@ -13,7 +20,7 @@ import type {
 
 const STORAGE_KEYS = {
   wishes: 'wishora_mvp_wishes_v3',
-  themes: 'wishora_mvp_themes_v1',
+  themes: 'wishora_mvp_themes_v3',
   adminHash: 'wishora_mvp_admin_cred_v1',
   soundEnabled: 'wishora_pref_sound_v1',
   homeTarget: 'wishora_pref_target_v1',
@@ -52,13 +59,28 @@ function daysAgoIso(days: number, hoursOffset = 0): string {
   return date.toISOString();
 }
 
+function normalizeThemeId(themeId: string): string {
+  if (themeId === 'theme-royal-blue' || themeId === 'theme-magical-night') {
+    return 'theme-winter-wonder';
+  }
+  return themeId;
+}
+
 function hydrateWish(raw: Wish): Wish {
   return {
     ...raw,
+    themeId: normalizeThemeId(raw.themeId),
     revealSteps: normalizeRevealSteps(raw.revealSteps),
     ambientMusic: typeof raw.ambientMusic === 'boolean' ? raw.ambientMusic : true,
     giftBoxItem: normalizeGiftBoxItem(raw.giftBoxItem),
     giftBoxNote: typeof raw.giftBoxNote === 'string' ? raw.giftBoxNote.slice(0, MAX_GIFT_NOTE_LENGTH) : '',
+    giftSoundPreset: raw.giftSoundPreset ? normalizeGiftSoundPreset(raw.giftSoundPreset) : undefined,
+    customGiftTitle:
+      typeof raw.customGiftTitle === 'string'
+        ? raw.customGiftTitle.slice(0, MAX_CUSTOM_GIFT_TITLE_LENGTH)
+        : '',
+    envelopeMessage: typeof raw.envelopeMessage === 'string' ? raw.envelopeMessage.slice(0, 180) : '',
+    memoryCaption: typeof raw.memoryCaption === 'string' ? raw.memoryCaption.slice(0, 60) : '',
     celebrationTarget: normalizeCelebrationTarget(raw.celebrationTarget),
   };
 }
@@ -73,10 +95,11 @@ function buildSeedDatabase(): StoredDatabase {
       personalMessage:
         'May this New Year bring endless happiness, good health, success, and beautiful memories into your life.',
       themeId: 'theme-golden-luxury',
-      revealSteps: ['envelope', 'balloons_lanterns', 'gift_box'],
+      revealSteps: ['envelope', 'balloons_lanterns', 'winter_snowglobe'],
       ambientMusic: true,
       giftBoxItem: 'message_scroll',
       giftBoxNote: 'Open your heart to every bright blessing 2027 brings.',
+      envelopeMessage: 'Thank you for every warm laugh in 2026 — save a little magic for tonight!',
       status: 'published',
       createdAt: daysAgoIso(0, 2),
       publishedAt: daysAgoIso(0, 2),
@@ -90,7 +113,7 @@ function buildSeedDatabase(): StoredDatabase {
       personalMessage:
         'Every chapter feels brighter with you beside me. Wishing us a magical 2027 filled with laughter.',
       themeId: 'theme-romantic',
-      revealSteps: ['cut_ribbon', 'scratch_foil', 'envelope'],
+      revealSteps: ['cut_ribbon', 'winter_snowglobe', 'envelope'],
       ambientMusic: true,
       giftBoxItem: 'ring',
       giftBoxNote: 'Forever grateful for every moment together.',
@@ -106,8 +129,8 @@ function buildSeedDatabase(): StoredDatabase {
       senderName: 'Ankit',
       personalMessage:
         'Cheers to bold goals, peaceful mornings, and late-night road trips in 2027. Happy New Year, brother!',
-      themeId: 'theme-royal-blue',
-      revealSteps: ['balloons_lanterns', 'countdown_fireworks', 'gift_box'],
+      themeId: 'theme-winter-wonder',
+      revealSteps: ['balloons_lanterns', 'countdown_fireworks', 'winter_snowglobe'],
       ambientMusic: false,
       giftBoxItem: 'champagne',
       giftBoxNote: 'Cheers to an unforgettable 2027, brother!',
@@ -123,8 +146,8 @@ function buildSeedDatabase(): StoredDatabase {
       senderName: null,
       personalMessage:
         'Wishing you sparkling moments, calm strength, and every dream turning real this coming year.',
-      themeId: 'theme-magical-night',
-      revealSteps: ['scratch_foil', 'envelope', 'countdown_fireworks'],
+      themeId: 'theme-winter-wonder',
+      revealSteps: ['winter_snowglobe', 'envelope', 'countdown_fireworks'],
       ambientMusic: true,
       status: 'published',
       createdAt: daysAgoIso(4, 1),
@@ -154,7 +177,7 @@ function buildSeedDatabase(): StoredDatabase {
       personalMessage:
         'May your home stay full of warmth, music, and new beginnings all through 2027.',
       themeId: 'theme-golden-luxury',
-      revealSteps: ['envelope', 'cut_ribbon', 'gift_box'],
+      revealSteps: ['envelope', 'cut_ribbon', 'winter_snowglobe'],
       ambientMusic: true,
       giftBoxItem: 'bouquet',
       giftBoxNote: 'Sending warm roses and golden wishes for 2027.',
@@ -169,7 +192,7 @@ function buildSeedDatabase(): StoredDatabase {
       recipientName: 'Arjun',
       senderName: 'Nisha',
       personalMessage: 'Sending positive energy and bright horizons your way for 2027.',
-      themeId: 'theme-royal-blue',
+      themeId: 'theme-winter-wonder',
       revealSteps: [...DEFAULT_REVEAL_STEPS] as RevealStepSequence,
       ambientMusic: true,
       status: 'published',
@@ -183,8 +206,8 @@ function buildSeedDatabase(): StoredDatabase {
       recipientName: 'Vikram',
       senderName: 'Siddharth',
       personalMessage: 'Hope 2027 brings you clarity, good travel, and moments worth remembering.',
-      themeId: 'theme-magical-night',
-      revealSteps: ['envelope', 'scratch_foil', 'gift_box'],
+      themeId: 'theme-winter-wonder',
+      revealSteps: ['envelope', 'winter_snowglobe', 'countdown_fireworks'],
       ambientMusic: true,
       status: 'published',
       createdAt: daysAgoIso(14, 2),
@@ -198,7 +221,7 @@ function buildSeedDatabase(): StoredDatabase {
       senderName: 'Tanya',
       personalMessage: 'New year, fresh energy, same unstoppable smile. Have the happiest 2027!',
       themeId: 'theme-celebration',
-      revealSteps: ['balloons_lanterns', 'scratch_foil', 'countdown_fireworks'],
+      revealSteps: ['balloons_lanterns', 'winter_snowglobe', 'countdown_fireworks'],
       ambientMusic: false,
       status: 'disabled',
       createdAt: daysAgoIso(18, 5),
@@ -213,7 +236,7 @@ function buildSeedDatabase(): StoredDatabase {
       personalMessage:
         'Thank you for being my constant light every single year. Wishing you health and peace in 2027.',
       themeId: 'theme-golden-luxury',
-      revealSteps: ['cut_ribbon', 'envelope', 'gift_box'],
+      revealSteps: ['cut_ribbon', 'envelope', 'winter_snowglobe'],
       ambientMusic: true,
       status: 'published',
       createdAt: daysAgoIso(23, 2),
@@ -346,6 +369,10 @@ export const wishoraStore = {
     ambientMusic: boolean;
     giftBoxItem?: GiftBoxItemType;
     giftBoxNote?: string;
+    giftSoundPreset?: GiftSoundPreset;
+    customGiftTitle?: string;
+    envelopeMessage?: string;
+    memoryCaption?: string;
     celebrationTarget?: CelebrationTarget;
   }): Wish {
     const db = loadDatabase();
@@ -364,6 +391,18 @@ export const wishoraStore = {
       giftBoxItem: normalizeGiftBoxItem(input.giftBoxItem ?? DEFAULT_GIFT_BOX_ITEM),
       giftBoxNote: input.giftBoxNote?.trim()
         ? input.giftBoxNote.trim().slice(0, MAX_GIFT_NOTE_LENGTH)
+        : '',
+      giftSoundPreset: input.giftSoundPreset
+        ? normalizeGiftSoundPreset(input.giftSoundPreset)
+        : undefined,
+      customGiftTitle: input.customGiftTitle?.trim()
+        ? input.customGiftTitle.trim().slice(0, MAX_CUSTOM_GIFT_TITLE_LENGTH)
+        : '',
+      envelopeMessage: input.envelopeMessage?.trim()
+        ? input.envelopeMessage.trim().slice(0, 180)
+        : '',
+      memoryCaption: input.memoryCaption?.trim()
+        ? input.memoryCaption.trim().slice(0, 60)
         : '',
       celebrationTarget: normalizeCelebrationTarget(input.celebrationTarget),
       status: 'published',
@@ -442,11 +481,13 @@ export const wishoraStore = {
   },
 
   getSoundPreference(): boolean {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined') return true;
     try {
-      return window.localStorage.getItem(STORAGE_KEYS.soundEnabled) === '1';
+      const val = window.localStorage.getItem(STORAGE_KEYS.soundEnabled);
+      // Default to sound-on-intent until user explicitly mutes
+      return val !== '0';
     } catch {
-      return false;
+      return true;
     }
   },
 

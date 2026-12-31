@@ -103,6 +103,11 @@
           "minLength": 1,
           "maxLength": 64
         },
+        "senderName": {
+          "type": "string",
+          "description": "Sender name who created and shared the wish page.",
+          "maxLength": 64
+        },
         "recipientName": {
           "type": "string",
           "description": "Recipient name from the wish page.",
@@ -165,6 +170,119 @@
         "createdAt"
       ]
     },
+    "ReactionImage": {
+      "title": "ReactionImage",
+      "description": "Opt-in compressed JPEG reaction photo or selfie submitted by a wish recipient, visible strictly to verified Admins.",
+      "type": "object",
+      "properties": {
+        "reactionId": {
+          "type": "string",
+          "description": "Reaction image identifier matching the document ID.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "visitId": {
+          "type": "string",
+          "description": "Associated visitor_logs document ID when available.",
+          "maxLength": 128
+        },
+        "wishSlug": {
+          "type": "string",
+          "description": "Public wish slug where the recipient submitted their reaction photo.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Sender name who created and shared the wish page.",
+          "maxLength": 64
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Recipient name from the wish page.",
+          "maxLength": 64
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "description": "Compressed base64 JPEG data URL (max 190 KB).",
+          "minLength": 64,
+          "maxLength": 190000
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "Server-observed IP address.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "General device category.",
+          "enum": ["Mobile", "Tablet", "Desktop"]
+        },
+        "os": {
+          "type": "string",
+          "description": "Operating system family.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "browser": {
+          "type": "string",
+          "description": "Browser family.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the reaction photo was saved."
+        }
+      },
+      "required": [
+        "reactionId",
+        "visitId",
+        "wishSlug",
+        "senderName",
+        "recipientName",
+        "imageDataUrl",
+        "ipAddress",
+        "deviceType",
+        "os",
+        "browser",
+        "createdAt"
+      ]
+    },
+    "WishMemory": {
+      "title": "WishMemory",
+      "description": "Client-compressed JPEG keepsake photo and optional short caption attached to a published Wishora wish link.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Unguessable wish slug matching the document ID.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "description": "Compressed base64 JPEG data URL (max 190 KB).",
+          "minLength": 64,
+          "maxLength": 190000
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional short memory caption.",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the photo memory was saved."
+        }
+      },
+      "required": ["slug", "photoDataUrl", "caption", "createdAt"]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Trusted admin allowlist document keyed by Firebase Auth UID.",
@@ -191,6 +309,14 @@
     "/reaction_videos/{reactionId}": {
       "schema": { "$ref": "#/entities/ReactionVideo" },
       "description": "Public create-only metadata records for opt-in 15-second reaction videos, readable and deletable exclusively by verified Admins."
+    },
+    "/reaction_images/{reactionId}": {
+      "schema": { "$ref": "#/entities/ReactionImage" },
+      "description": "Public create-only compressed JPEG reaction photos, readable and deletable exclusively by verified Admins."
+    },
+    "/wish_memories/{slug}": {
+      "schema": { "$ref": "#/entities/WishMemory" },
+      "description": "Write-once compressed memory photos readable only by exact wish slug ID (no listing or updates)."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

@@ -34,8 +34,8 @@ interface NewYearClockProps {
 export function NewYearClock({
   target,
   onChangeTarget,
-  accentHex = '#FFD36A',
-  secondaryHex = '#8B35FF',
+  accentHex = '#F2C264',
+  secondaryHex = '#DC436B',
   soundEnabled = false,
   reducedMotion = false,
   variant = 'full',
@@ -47,7 +47,6 @@ export function NewYearClock({
   const [confettiKey, setConfettiKey] = useState(0);
   const [justCelebrated, setJustCelebrated] = useState(false);
 
-  // Target customizer state (only rendered when onChangeTarget is provided)
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [customDateInput, setCustomDateInput] = useState(() =>
     toDatetimeLocalValue(normalizedTarget)
@@ -59,7 +58,6 @@ export function NewYearClock({
     [normalizedTarget, nowMs]
   );
 
-  // Guard so zero-crossing confetti + chime fires exactly once per target
   const prevDirectionRef = useRef<'countdown' | 'elapsed'>(snapshot.direction);
   const lastFiredTargetRef = useRef<number | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
@@ -94,7 +92,6 @@ export function NewYearClock({
     }, 6500);
   }, [soundEnabled, onCelebrate]);
 
-  // Automatically convert countdown -> elapsed and celebrate when hitting zero
   useEffect(() => {
     const prev = prevDirectionRef.current;
     prevDirectionRef.current = snapshot.direction;
@@ -144,19 +141,19 @@ export function NewYearClock({
     Boolean(normalizedTarget.customIso && !normalizedTarget.customIso.startsWith('2027-01-01'));
 
   const unitItems = [
-    { key: 'days', label: 'Days', value: padTwo(snapshot.parts.days) },
-    { key: 'hours', label: 'Hours', value: padTwo(snapshot.parts.hours) },
-    { key: 'minutes', label: 'Minutes', value: padTwo(snapshot.parts.minutes) },
-    { key: 'seconds', label: 'Seconds', value: padTwo(snapshot.parts.seconds) },
+    { key: 'days', label: 'DAYS', value: padTwo(snapshot.parts.days) },
+    { key: 'hours', label: 'HRS', value: padTwo(snapshot.parts.hours) },
+    { key: 'minutes', label: 'MIN', value: padTwo(snapshot.parts.minutes) },
+    { key: 'seconds', label: 'SEC', value: padTwo(snapshot.parts.seconds) },
   ];
 
   const headingText = isElapsed
     ? justCelebrated
-      ? 'Welcome to 2027!'
-      : 'Time Spent in 2027'
+      ? 'WELCOME TO 2027'
+      : 'TIME SPENT IN 2027'
     : isCustomNonNewYear
-      ? 'Countdown to Celebration'
-      : 'Counting Down to 2027';
+      ? 'COUNTDOWN TO CELEBRATION'
+      : 'COUNTDOWN TO MIDNIGHT · 2027';
 
   const statusLine = formatTargetSummary(normalizedTarget);
   const elapsedMessage = formatElapsedSentence(snapshot.parts, !isCustomNonNewYear);
@@ -165,14 +162,7 @@ export function NewYearClock({
     : elapsedMessage;
 
   return (
-    <div
-      className={
-        isCompact
-          ? 'relative w-full rounded-2xl border border-white/15 bg-[#060714]/55 px-4 py-5 sm:px-6 sm:py-6'
-          : 'relative overflow-hidden rounded-2xl border border-white/10 bg-[#0d1229] p-5 sm:p-8'
-      }
-    >
-      {/* Celebratory Confetti Overlay (fires automatically when countdown hits zero) */}
+    <div className="relative w-full">
       <ConfettiBurst
         burstKey={confettiKey}
         accentHex={accentHex}
@@ -181,104 +171,75 @@ export function NewYearClock({
         fullscreen
       />
 
-      {/* Subtle ambient glow behind the clock */}
-      {!isCompact && (
+      <div className={`relative z-10 ${isCompact ? 'text-center' : ''}`}>
+        {/* Top Row */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-56 w-[640px] max-w-full -translate-x-1/2 rounded-full opacity-20 blur-3xl"
-          style={{
-            background: isElapsed
-              ? `radial-gradient(circle, ${accentHex}, transparent 70%)`
-              : `radial-gradient(circle, ${secondaryHex}, transparent 70%)`,
-          }}
-        />
-      )}
-
-      <div className="relative z-10">
-        {/* Top Row: Heading & Quiet Metadata + Optional Target Time Customizer */}
-        <div
-          className={`flex flex-col gap-3 ${
-            isCompact ? 'items-center text-center' : 'sm:flex-row sm:items-end sm:justify-between'
+          className={`flex flex-col gap-2.5 ${
+            isCompact ? 'items-center text-center' : 'items-center text-center'
           }`}
         >
-          <div>
-            <div
-              className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 ${
-                isCompact ? 'justify-center' : ''
-              }`}
-            >
-              <span className="font-medium" style={{ color: accentHex }}>
-                {isElapsed ? '2027 Elapsed Timer' : 'New Year 2027 Countdown'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{statusLine}</span>
-              {isElapsed && !isCustomNonNewYear && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{getMilestoneLabel(snapshot.parts)}</span>
-                </>
-              )}
-            </div>
+          <p className="text-xs font-semibold tracking-[0.2em] text-[#f2c264]">
+            {headingText}
+          </p>
 
-            <h2
-              className={`font-display mt-2 font-semibold tracking-tight text-white text-balance ${
-                isCompact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
-              }`}
-            >
-              {headingText}
-            </h2>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#cfd6ea]">
+            <span>{statusLine}</span>
+            {isElapsed && !isCustomNonNewYear && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{getMilestoneLabel(snapshot.parts)}</span>
+              </>
+            )}
+            {onChangeTarget && (
+              <>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setCustomizerOpen((prev) => !prev)}
+                  aria-expanded={customizerOpen}
+                  className="inline-flex items-center gap-1 font-medium text-[#f2c264] underline decoration-[#f2c264]/40 underline-offset-4 transition-colors hover:text-[#fffdf9]"
+                >
+                  {customizerOpen ? (
+                    <X className="h-3.5 w-3.5" />
+                  ) : (
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                  )}
+                  <span>Customize time</span>
+                </button>
+              </>
+            )}
           </div>
-
-          {onChangeTarget && (
-            <button
-              type="button"
-              onClick={() => setCustomizerOpen((prev) => !prev)}
-              aria-expanded={customizerOpen}
-              className={`inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-[34px] ${
-                customizerOpen
-                  ? 'border-[#ffd36a]/50 bg-[#ffd36a]/15 text-[#ffd36a]'
-                  : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
-              }`}
-            >
-              {customizerOpen ? (
-                <X className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span>Customize Time</span>
-            </button>
-          )}
         </div>
 
-        {/* Four-Unit Single Live Clock Strip (no overlapping popLayout clipping) */}
+        {/* Iconic 4 Royal-Navy Rounded Tiles with Warm Gold Digits (matching reference) */}
         <div
           aria-live="polite"
-          className={`mt-6 grid grid-cols-4 gap-2 sm:gap-4 ${isCompact ? 'mx-auto max-w-lg' : ''}`}
+          className={`mx-auto mt-5 grid grid-cols-4 gap-2.5 sm:gap-3.5 ${
+            isCompact ? 'max-w-lg' : 'max-w-xl'
+          }`}
         >
           {unitItems.map((unit) => (
             <div
               key={unit.key}
-              className={`flex flex-col items-center justify-center rounded-xl border border-white/10 bg-[#080817]/80 ${
-                isCompact ? 'px-2 py-3.5 sm:px-4 sm:py-5' : 'px-2 py-4 sm:px-6 sm:py-6'
-              }`}
+              className="flex flex-col items-center justify-center rounded-2xl border border-[#f2c264]/35 bg-[#1d2b5f]/90 px-2 py-3.5 shadow-[0_14px_30px_-18px_rgba(7,12,34,0.8)] sm:px-4 sm:py-5"
             >
               <span
-                className={`font-mono-tabular block select-none font-bold leading-[1.15] tracking-tight ${
-                  isCompact ? 'text-2xl sm:text-4xl' : 'text-2xl sm:text-5xl lg:text-6xl'
+                className={`font-display tabular-nums block select-none font-bold leading-[1.1] tracking-tight ${
+                  isCompact ? 'text-2xl sm:text-4xl' : 'text-3xl sm:text-5xl'
                 }`}
-                style={{ color: unit.key === 'seconds' ? accentHex : '#F8FAFC' }}
+                style={{ color: accentHex }}
               >
                 {unit.value}
               </span>
-              <span className="mt-2 text-[11px] font-medium tracking-wide text-slate-400 sm:text-xs">
+              <span className="mt-1.5 text-[10px] font-semibold tracking-[0.16em] text-[#d7ddf0] sm:text-[11px]">
                 {unit.label}
               </span>
             </div>
           ))}
         </div>
 
-        {/* Subtle Journey Progress Hairline */}
-        <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-white/10">
+        {/* Fine Journey Progress Line */}
+        <div className="mx-auto mt-5 h-1 max-w-xl overflow-hidden rounded-full bg-white/15">
           <motion.div
             initial={false}
             animate={{ width: `${Math.round(progress * 100)}%` }}
@@ -290,15 +251,14 @@ export function NewYearClock({
           />
         </div>
 
-        {/* Dynamic Message */}
         <p
-          className={`mt-4 leading-relaxed text-balance ${
-            isCompact ? 'text-center text-xs sm:text-sm' : 'text-sm sm:text-base'
-          } ${isElapsed ? 'text-slate-100' : 'text-slate-400'}`}
+          className={`mx-auto mt-3.5 max-w-xl text-center leading-relaxed text-balance ${
+            isCompact ? 'text-xs' : 'text-xs sm:text-sm'
+          } ${isElapsed ? 'font-medium text-[#fffdf9]' : 'text-[#cfd6ea]'}`}
         >
           {isElapsed
             ? personalizedElapsedMessage
-            : 'Counting down to New Year 2027 — the moment this clock hits zero, it automatically switches to track every moment spent in 2027.'}
+            : 'Automatically switches into a live 2027 memory timer with confetti and chimes the instant midnight arrives.'}
         </p>
 
         {/* Expandable Target Time Customizer */}
@@ -311,16 +271,16 @@ export function NewYearClock({
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <div className="mt-6 border-t border-white/10 pt-5 text-left">
+              <div className="cream-card mx-auto mt-5 max-w-xl rounded-2xl p-5 text-left">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                    <CalendarClock className="h-4 w-4" style={{ color: accentHex }} />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#1a244a]">
+                    <CalendarClock className="h-4 w-4 text-[#c82e58]" />
                     <span>Celebration Target Time</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleResetDefault}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-[#ffd36a]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#555e7a] transition-colors hover:text-[#c82e58]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Reset to Jan 1, 2027</span>
@@ -335,10 +295,10 @@ export function NewYearClock({
                         key={preset.id}
                         type="button"
                         onClick={() => handleSelectPreset(preset.target)}
-                        className={`min-h-[40px] whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-[36px] ${
+                        className={`min-h-[38px] whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                           active
-                            ? 'border-[#ffd36a] bg-[#ffd36a]/15 text-[#ffd36a]'
-                            : 'border-white/15 bg-[#080817] text-slate-300 hover:border-white/30 hover:text-white'
+                            ? 'border-[#1a2653] bg-[#1a2653] text-[#fffdf9]'
+                            : 'border-[#ddd0ba] bg-[#fffdf9] text-[#1a244a] hover:border-[#f2c264]'
                         }`}
                       >
                         {preset.shortLabel}
@@ -349,7 +309,9 @@ export function NewYearClock({
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
                   <label className="block flex-1">
-                    <span className="block text-xs text-slate-400">Custom date and time</span>
+                    <span className="block text-xs font-medium text-[#555e7a]">
+                      Custom date and time
+                    </span>
                     <input
                       type="datetime-local"
                       value={customDateInput}
@@ -357,19 +319,19 @@ export function NewYearClock({
                         setCustomDateInput(e.target.value);
                         if (inputError) setInputError('');
                       }}
-                      className="mt-1.5 block min-h-[42px] w-full rounded-lg border border-white/15 bg-[#080817] px-3 py-2 text-sm text-white [color-scheme:dark] focus:border-[#ffd36a] focus:outline-none focus:ring-2 focus:ring-[#ffd36a]/30"
+                      className="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#ddd0ba] bg-[#fffdf9] px-3 py-2 text-sm text-[#1a244a] focus:border-[#c82e58] focus:outline-none focus:ring-2 focus:ring-[#c82e58]/25"
                     />
                   </label>
                   <button
                     type="button"
                     onClick={handleApplyCustomDate}
-                    className="gold-button min-h-[42px] shrink-0 whitespace-nowrap rounded-lg px-5 py-2 text-xs font-bold"
+                    className="crimson-button min-h-[42px] shrink-0 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold"
                   >
                     Apply Target
                   </button>
                 </div>
 
-                {inputError && <p className="mt-2 text-xs text-red-400">{inputError}</p>}
+                {inputError && <p className="mt-2 text-xs font-medium text-[#c82e58]">{inputError}</p>}
               </div>
             </motion.div>
           )}

@@ -1,17 +1,25 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Music, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getRevealStepMeta } from '../../catalog/revealSteps';
 import { wishoraAudio } from '../../lib/audio';
-import type { GiftBoxItemType, RevealStepSequence, WishTheme } from '../../types/wishora';
-import { ThemeCanvas } from '../ThemeCanvas';
+import type {
+  GiftBoxItemType,
+  GiftSoundPreset,
+  RevealStepSequence,
+  WishTheme,
+} from '../../types/wishora';
+import { ThemeCanvas, type ThemeCanvasHandle } from '../ThemeCanvas';
+import { SoundBars } from '../SoundBars';
+import { WinterCornerDecorations } from '../WinterCornerDecorations';
 import { GiftBoxItemPop } from './GiftBoxItemPop';
+import { OpeningCurtain } from './OpeningCurtain';
 import {
   BalloonsLanternsReveal,
   CountdownFireworksReveal,
   CutRibbonReveal,
   EnvelopeReveal,
-  ScratchFoilReveal,
+  WinterSnowGlobeReveal,
 } from './RevealObjects';
 import { YearTransition2027 } from './YearTransition2027';
 
@@ -22,10 +30,16 @@ const GiftBox3D = lazy(() =>
 interface RevealSequencePlayerProps {
   theme: WishTheme;
   recipientName: string;
+  senderName?: string | null;
   revealSteps: RevealStepSequence;
   ambientMusicDefault: boolean;
   giftBoxItem?: GiftBoxItemType;
   giftBoxNote?: string;
+  giftSoundPreset?: GiftSoundPreset;
+  customGiftTitle?: string;
+  customGiftImageUrl?: string;
+  customGiftAudioUrl?: string;
+  envelopeMessage?: string;
   soundEnabled: boolean;
   reducedMotion: boolean;
   onToggleSound: () => void;
@@ -39,10 +53,16 @@ interface RevealSequencePlayerProps {
 export function RevealSequencePlayer({
   theme,
   recipientName,
+  senderName,
   revealSteps,
   ambientMusicDefault,
-  giftBoxItem = 'message_scroll',
+  giftBoxItem = 'crackers',
   giftBoxNote = '',
+  giftSoundPreset,
+  customGiftTitle = '',
+  customGiftImageUrl = '',
+  customGiftAudioUrl = '',
+  envelopeMessage = '',
   soundEnabled,
   reducedMotion,
   onToggleSound,
@@ -52,14 +72,15 @@ export function RevealSequencePlayer({
   isPreview = false,
   onClosePreview,
 }: RevealSequencePlayerProps) {
-  // 'intro' -> 0 -> 1 -> 2 -> 'transition' -> finish
-  const [stage, setStage] = useState<'intro' | 0 | 1 | 2 | 'transition'>('intro');
+  // 'intro' -> 0 -> 1 -> 2 -> 'gift' -> 'transition' -> finish
+  const [stage, setStage] = useState<'intro' | 0 | 1 | 2 | 'gift' | 'transition'>('intro');
   const [giftOpened, setGiftOpened] = useState(false);
   const [showGiftItem, setShowGiftItem] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const [localAmbientOn, setLocalAmbientOn] = useState(ambientMusicDefault);
   const giftTimerRef = useRef<number | null>(null);
   const giftAdvanceRef = useRef<number | null>(null);
+  const canvasRef = useRef<ThemeCanvasHandle | null>(null);
 
   const ambientOn = controlledAmbientOn ?? localAmbientOn;
   const handleToggleAmbient = () => {
@@ -103,24 +124,32 @@ export function RevealSequencePlayer({
   }, []);
 
   useEffect(() => {
-    return () => clearGiftTimers();
+    return () => {
+      clearGiftTimers();
+      wishoraAudio.stopCustomAudio();
+    };
   }, [clearGiftTimers]);
 
   useEffect(() => {
     clearGiftTimers();
+    wishoraAudio.stopCustomAudio();
     setGiftOpened(false);
     setShowGiftItem(false);
   }, [stage, clearGiftTimers]);
 
-  const handleBegin = () => {
-    wishoraAudio.unlock();
-    if (!soundEnabled) {
-      onToggleSound();
+  const handleCurtainEnter = (withSound: boolean) => {
+    if (withSound) {
+      wishoraAudio.unlock();
+      if (!soundEnabled) {
+        onToggleSound();
+      }
       wishoraAudio.setEnabled(true, false);
-    }
-    wishoraAudio.playSoftChime();
-    if (ambientOn) {
-      wishoraAudio.startAmbientLoop();
+      if (ambientOn) {
+        wishoraAudio.startAmbientLoop();
+      }
+    } else if (soundEnabled) {
+      onToggleSound();
+      wishoraAudio.setEnabled(false, false);
     }
     setStage(0);
     triggerBurst();
@@ -132,6 +161,8 @@ export function RevealSequencePlayer({
       setStage(1);
     } else if (stage === 1) {
       setStage(2);
+    } else if (stage === 2) {
+      setStage('gift');
     } else {
       setStage('transition');
     }
@@ -140,18 +171,22 @@ export function RevealSequencePlayer({
   const handleGiftTap = () => {
     if (giftOpened) return;
     setGiftOpened(true);
-    wishoraAudio.playGiftOpenFanfare();
+    wishoraAudio.playSoftChime(true);
     triggerBurst();
 
     giftTimerRef.current = window.setTimeout(() => {
       setShowGiftItem(true);
-      wishoraAudio.playSoftChime();
+      wishoraAudio.playGiftBoxSound(giftBoxItem, {
+        customAudioUrl: customGiftAudioUrl,
+        preset: giftSoundPreset,
+        force: true,
+      });
       triggerBurst();
     }, reducedMotion ? 100 : 480);
 
     giftAdvanceRef.current = window.setTimeout(() => {
       handleStepComplete();
-    }, reducedMotion ? 2200 : 4200);
+    }, reducedMotion ? 2600 : giftBoxItem === 'custom' && customGiftAudioUrl ? 5600 : 4800);
   };
 
   // Dedicated 6-second dreamy Goodbye 2026 -> Hello 2027 cinematic transition
@@ -168,28 +203,64 @@ export function RevealSequencePlayer({
     );
   }
 
-  const activeStepType = stage === 'intro' ? null : revealSteps[stage];
+  const stepsSummaryText = `Step 1: ${getRevealStepMeta(revealSteps[0]).shortLabel} · Step 2: ${getRevealStepMeta(revealSteps[1]).shortLabel} · Step 3: ${getRevealStepMeta(revealSteps[2]).shortLabel} · Gift Box`;
+
+  if (stage === 'intro') {
+    return (
+      <OpeningCurtain
+        recipientName={recipientName}
+        senderName={senderName}
+        accentHex={theme.accentHex}
+        stepsSummary={stepsSummaryText}
+        reducedMotion={reducedMotion}
+        onEnter={handleCurtainEnter}
+      />
+    );
+  }
+
+  const isGiftStage = stage === 'gift';
+  const activeStepType = isGiftStage ? null : revealSteps[stage];
   const activeMeta = activeStepType ? getRevealStepMeta(activeStepType) : null;
+  const stageIndex = isGiftStage ? 3 : stage;
+
+  const handleStageSkyClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea, select, canvas')) return;
+    canvasRef.current?.launchFireworkAt(e.clientX, e.clientY);
+  };
 
   return (
     <div
+      onClick={handleStageSkyClick}
       className="relative flex min-h-screen w-full flex-col overflow-hidden"
       style={{ background: theme.bgGradient }}
     >
       <div className="absolute inset-0">
         <ThemeCanvas
+          ref={canvasRef}
           effectType={theme.effectType}
           accentHex={theme.accentHex}
           secondaryHex={theme.secondaryHex}
-          density="medium"
+          density="high"
           reducedMotion={reducedMotion}
           burstKey={burstKey}
+          ambientLanterns
         />
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-[#060714]/55 via-[#060714]/40 to-[#060714]/80"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#131c40]/28 via-[#1a2653]/14 to-[#131c40]/58"
       />
+      {/* Extra festive multi-color aurora & winter glow framing the surprise stage */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-65"
+        style={{
+          background:
+            'radial-gradient(ellipse 52% 42% at 18% 22%, rgba(125,211,252,0.22), transparent 68%), radial-gradient(ellipse 48% 40% at 84% 24%, rgba(220,67,107,0.20), transparent 68%), radial-gradient(ellipse 58% 42% at 50% 82%, rgba(45,212,191,0.16), transparent 72%)',
+        }}
+      />
+      <WinterCornerDecorations variant="full" position="absolute" reducedMotion={reducedMotion} />
 
       {/* Top Overlay Bar */}
       <div className="relative z-20 flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
@@ -201,14 +272,18 @@ export function RevealSequencePlayer({
           <button
             type="button"
             onClick={handleToggleAmbient}
-            title={ambientOn ? 'Ambient chimes on' : 'Ambient chimes off'}
-            className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+            title={ambientOn ? 'Festive soundtrack on' : 'Festive soundtrack off'}
+            className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-medium backdrop-blur-sm transition-colors ${
               ambientOn && soundEnabled
-                ? 'border-[#ffd36a]/50 bg-[#ffd36a]/15 text-[#ffd36a]'
-                : 'border-white/15 bg-black/35 text-slate-300 hover:bg-black/55'
+                ? 'border-[#f2c264]/60 bg-[#f2c264]/20 text-[#f2c264]'
+                : 'border-[#fffdf9]/25 bg-[#131c40]/55 text-[#fffdf9] hover:border-[#f2c264]/55'
             }`}
           >
-            <Music className="h-3.5 w-3.5" />
+            {ambientOn && soundEnabled ? (
+              <SoundBars active />
+            ) : (
+              <Music className="h-3.5 w-3.5" />
+            )}
             <span className="hidden sm:inline">{ambientOn && soundEnabled ? 'Music On' : 'Music Off'}</span>
           </button>
 
@@ -216,10 +291,10 @@ export function RevealSequencePlayer({
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-black/35 text-slate-200 hover:bg-black/55"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#fffdf9]/25 bg-[#131c40]/55 text-[#fffdf9] backdrop-blur-sm hover:border-[#f2c264]/55"
           >
             {soundEnabled ? (
-              <Volume2 className="h-4 w-4 text-[#ffd36a]" />
+              <Volume2 className="h-4 w-4 text-[#f2c264]" />
             ) : (
               <VolumeX className="h-4 w-4" />
             )}
@@ -239,77 +314,50 @@ export function RevealSequencePlayer({
       {/* Main Interactive Stage */}
       <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-5 pb-12 pt-4 text-center">
         <AnimatePresence mode="wait">
-          {stage === 'intro' ? (
+          {(
             <motion.div
-              key="intro"
-              initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -14 }}
-              transition={{ duration: 0.35 }}
-              className="flex flex-col items-center"
-            >
-              <p className="text-xs font-medium tracking-widest text-[#ffd36a]/90">
-                New Year 2027 Surprise
-              </p>
-              <h1 className="font-display mt-4 text-balance text-4xl font-semibold leading-tight text-white sm:text-5xl">
-                A special wish for{' '}
-                <span style={{ color: theme.accentHex }}>{recipientName}</span>
-              </h1>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300">
-                Complete 3 quick surprises to unwrap your personalized New Year 2027 message.
-                Sound effects play best with volume turned up.
-              </p>
-
-              <button
-                type="button"
-                onClick={handleBegin}
-                className="gold-button mt-9 inline-flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-2xl px-9 py-3.5 text-base font-bold shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd36a]"
-              >
-                <span>Tap to Begin</span>
-                <ArrowRight className="h-5 w-5 shrink-0" />
-              </button>
-
-              <p className="mt-4 text-xs text-slate-400">
-                Step 1: {getRevealStepMeta(revealSteps[0]).shortLabel} · Step 2:{' '}
-                {getRevealStepMeta(revealSteps[1]).shortLabel} · Step 3:{' '}
-                {getRevealStepMeta(revealSteps[2]).shortLabel}
-              </p>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={`stage-${stage}-${activeStepType}`}
+              key={`stage-${stage}-${activeStepType ?? 'gift'}`}
               initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reducedMotion ? undefined : { opacity: 0, y: -18, scale: 0.97 }}
               transition={{ duration: 0.3 }}
               className="flex w-full flex-col items-center"
             >
-              {/* Clean progress indicator */}
-              <div className="mb-6 flex items-center gap-2.5">
-                {[0, 1, 2].map((idx) => (
-                  <div
-                    key={idx}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === stage
-                        ? 'w-10'
-                        : idx < stage
-                          ? 'w-6 opacity-80'
-                          : 'w-6 bg-white/20'
-                    }`}
-                    style={
-                      idx <= stage ? { backgroundColor: theme.accentHex } : undefined
-                    }
-                  />
-                ))}
-                <span className="ml-2 font-mono-tabular text-xs text-slate-300">
-                  {stage + 1} / 3
+              {/* Clean multi-color festive progress indicator: 3 pre-reveal surprises + default 3D Gift Box */}
+              <div className="mb-6 flex items-center gap-2.5 rounded-full border border-[#f2c264]/28 bg-[#131c40]/58 px-4 py-2 backdrop-blur-sm">
+                {[0, 1, 2, 3].map((idx) => {
+                  const barColors = ['#F2C264', '#7DD3FC', '#E04B73', '#2DD4BF'];
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === stageIndex
+                          ? 'w-10'
+                          : idx < stageIndex
+                            ? 'w-6 opacity-85'
+                            : 'w-6 bg-white/20'
+                      }`}
+                      style={
+                        idx <= stageIndex
+                          ? { backgroundColor: barColors[idx] ?? theme.accentHex }
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+                <span className="ml-2 font-mono-tabular text-xs font-semibold text-[#fffdf9]">
+                  {stageIndex + 1} / 4
                 </span>
               </div>
 
-              <h2 className="font-display text-2xl font-semibold text-white sm:text-3xl">
-                {activeMeta?.name}
+              <h2 className="font-display text-3xl font-bold tracking-tight text-[#fffdf9] drop-shadow-[0_4px_16px_rgba(8,14,38,0.55)] sm:text-4xl">
+                {isGiftStage ? '3D Gift Box Surprise' : activeMeta?.name}
               </h2>
-              <p className="mb-7 mt-1.5 text-sm text-slate-300">{activeMeta?.prompt}</p>
+              <p className="mb-7 mt-1.5 max-w-md text-sm text-[#e0e8ff]">
+                {isGiftStage
+                  ? 'Tap the gift box to unwrap your personalized surprise'
+                  : activeMeta?.prompt}
+              </p>
 
               {/* Render chosen interactive object */}
               <div className="flex min-h-[290px] w-full items-center justify-center">
@@ -317,6 +365,8 @@ export function RevealSequencePlayer({
                   <EnvelopeReveal
                     theme={theme}
                     recipientName={recipientName}
+                    senderName={senderName}
+                    envelopeMessage={envelopeMessage}
                     reducedMotion={reducedMotion}
                     onBurst={triggerBurst}
                     onComplete={handleStepComplete}
@@ -349,8 +399,8 @@ export function RevealSequencePlayer({
                     onComplete={handleStepComplete}
                   />
                 )}
-                {activeStepType === 'scratch_foil' && (
-                  <ScratchFoilReveal
+                {activeStepType === 'winter_snowglobe' && (
+                  <WinterSnowGlobeReveal
                     theme={theme}
                     recipientName={recipientName}
                     reducedMotion={reducedMotion}
@@ -358,7 +408,7 @@ export function RevealSequencePlayer({
                     onComplete={handleStepComplete}
                   />
                 )}
-                {activeStepType === 'gift_box' && (
+                {isGiftStage && (
                   <div className="relative flex w-full flex-col items-center">
                     <div className="relative flex min-h-[280px] w-full items-center justify-center">
                       <div
@@ -392,6 +442,10 @@ export function RevealSequencePlayer({
                             note={giftBoxNote}
                             accentHex={theme.accentHex}
                             secondaryHex={theme.secondaryHex}
+                            customTitle={customGiftTitle}
+                            customImageUrl={customGiftImageUrl}
+                            customAudioUrl={customGiftAudioUrl}
+                            soundPreset={giftSoundPreset}
                             reducedMotion={reducedMotion}
                             onContinue={handleStepComplete}
                           />

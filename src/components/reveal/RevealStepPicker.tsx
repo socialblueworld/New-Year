@@ -8,7 +8,7 @@ import {
   Music,
   PartyPopper,
   Scissors,
-  Sparkles,
+  Snowflake,
   Volume2,
 } from 'lucide-react';
 import { getRevealStepMeta, REVEAL_STEP_LIBRARY } from '../../catalog/revealSteps';
@@ -28,14 +28,12 @@ function StepIcon({ id, className }: { id: RevealStepType; className?: string })
       return <Mail className={className} />;
     case 'balloons_lanterns':
       return <PartyPopper className={className} />;
-    case 'gift_box':
-      return <Gift className={className} />;
+    case 'winter_snowglobe':
+      return <Snowflake className={className} />;
     case 'countdown_fireworks':
       return <Flame className={className} />;
     case 'cut_ribbon':
       return <Scissors className={className} />;
-    case 'scratch_foil':
-      return <Sparkles className={className} />;
   }
 }
 
@@ -89,7 +87,7 @@ export function RevealStepPicker({
             Pick 3 Pre-Reveal Surprises
           </h3>
           <p className="mt-1 text-sm text-slate-400">
-            Choose any 3 animated objects and order them however you like before the final wish opens.
+            Choose any 3 animated objects in order — your 3D Gift Box surprise automatically opens right after them.
           </p>
         </div>
 
@@ -235,6 +233,21 @@ export function RevealStepPicker({
             </div>
           );
         })}
+      </div>
+
+      {/* Default 3D Gift Box Finale indicator */}
+      <div className="flex items-center gap-3 rounded-xl border border-[#f2c264]/35 bg-[#f2c264]/[0.08] px-4 py-3 text-xs text-[#fffdf9]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f2c264] text-[#1a2653]">
+          <Gift className="h-4 w-4" />
+        </span>
+        <div>
+          <p className="font-semibold text-[#f2c264]">
+            Always included after Step 3: 3D Gift Box Unwrap
+          </p>
+          <p className="text-[11px] text-[#dce2f2]">
+            Just pick what pops out of the box below — Crackers, Flowers, Ring, or your Custom image &amp; sound.
+          </p>
+        </div>
       </div>
     </div>
   );

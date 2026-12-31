@@ -39,6 +39,7 @@ export interface ReactionVideoRecord {
   reactionId: string;
   visitId: string;
   wishSlug: string;
+  senderName: string;
   recipientName: string;
   ipAddress: string;
   deviceType: 'Mobile' | 'Tablet' | 'Desktop';
@@ -47,6 +48,21 @@ export interface ReactionVideoRecord {
   durationSeconds: number;
   mimeType: 'video/webm' | 'video/mp4';
   fileSizeBytes: number;
+  createdAtIso: string;
+}
+
+export interface ReactionImageRecord {
+  id: string;
+  reactionId: string;
+  visitId: string;
+  wishSlug: string;
+  senderName: string;
+  recipientName: string;
+  imageDataUrl: string;
+  ipAddress: string;
+  deviceType: 'Mobile' | 'Tablet' | 'Desktop';
+  os: string;
+  browser: string;
   createdAtIso: string;
 }
 
@@ -170,6 +186,7 @@ export async function submitReactionVideo(params: {
   blob: Blob;
   durationSeconds: number;
   wishSlug: string;
+  senderName?: string | null;
   recipientName: string;
   visitId: string;
 }): Promise<string> {
@@ -204,6 +221,7 @@ export async function submitReactionVideo(params: {
     reactionId,
     visitId: (params.visitId || '').slice(0, 128),
     wishSlug: params.wishSlug.slice(0, 64),
+    senderName: (params.senderName ?? '').trim().slice(0, 64),
     recipientName: params.recipientName.slice(0, 64),
     ipAddress: meta.ipAddress.slice(0, 64),
     deviceType: meta.deviceType,
@@ -220,6 +238,46 @@ export async function submitReactionVideo(params: {
     return reactionId;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `reaction_videos/${reactionId}`);
+  }
+}
+
+export async function submitReactionImage(params: {
+  imageDataUrl: string;
+  wishSlug: string;
+  senderName?: string | null;
+  recipientName: string;
+  visitId: string;
+}): Promise<string> {
+  if (
+    !params.imageDataUrl.startsWith('data:image/jpeg;base64,') ||
+    params.imageDataUrl.length < 64 ||
+    params.imageDataUrl.length > 190_000
+  ) {
+    throw new Error('Reaction photo could not be saved. Try a smaller photo.');
+  }
+
+  const reactionId = makeDocId('rimg');
+  const meta = await fetchServerClientMeta();
+
+  const payload = {
+    reactionId,
+    visitId: (params.visitId || '').slice(0, 128),
+    wishSlug: params.wishSlug.slice(0, 64),
+    senderName: (params.senderName ?? '').trim().slice(0, 64),
+    recipientName: params.recipientName.slice(0, 64),
+    imageDataUrl: params.imageDataUrl,
+    ipAddress: meta.ipAddress.slice(0, 64),
+    deviceType: meta.deviceType,
+    os: meta.os.slice(0, 48),
+    browser: meta.browser.slice(0, 48),
+    createdAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'reaction_images', reactionId), payload);
+    return reactionId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `reaction_images/${reactionId}`);
   }
 }
 
@@ -281,6 +339,7 @@ export async function fetchAdminInformationData(): Promise<{
         reactionId: String(data.reactionId ?? d.id),
         visitId: String(data.visitId ?? ''),
         wishSlug: String(data.wishSlug ?? ''),
+        senderName: String(data.senderName ?? ''),
         recipientName: String(data.recipientName ?? ''),
         ipAddress: String(data.ipAddress ?? 'Unknown'),
         deviceType:
@@ -300,6 +359,78 @@ export async function fetchAdminInformationData(): Promise<{
   }
 
   return { visits, reactions };
+}
+
+export async function fetchAdminReactionsData(): Promise<{
+  images: ReactionImageRecord[];
+  videos: ReactionVideoRecord[];
+}> {
+  if (!auth.currentUser) {
+    return { images: [], videos: [] };
+  }
+
+  let images: ReactionImageRecord[] = [];
+  let videos: ReactionVideoRecord[] = [];
+
+  try {
+    const imgSnap = await getDocs(
+      query(collection(db, 'reaction_images'), orderBy('createdAt', 'desc'), limit(100))
+    );
+    images = imgSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        reactionId: String(data.reactionId ?? d.id),
+        visitId: String(data.visitId ?? ''),
+        wishSlug: String(data.wishSlug ?? ''),
+        senderName: String(data.senderName ?? ''),
+        recipientName: String(data.recipientName ?? ''),
+        imageDataUrl: String(data.imageDataUrl ?? ''),
+        ipAddress: String(data.ipAddress ?? 'Unknown'),
+        deviceType:
+          data.deviceType === 'Mobile' || data.deviceType === 'Tablet'
+            ? data.deviceType
+            : 'Desktop',
+        os: String(data.os ?? 'Unknown'),
+        browser: String(data.browser ?? 'Browser'),
+        createdAtIso: timestampToIso(data.createdAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'reaction_images');
+  }
+
+  try {
+    const vidSnap = await getDocs(
+      query(collection(db, 'reaction_videos'), orderBy('createdAt', 'desc'), limit(100))
+    );
+    videos = vidSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        reactionId: String(data.reactionId ?? d.id),
+        visitId: String(data.visitId ?? ''),
+        wishSlug: String(data.wishSlug ?? ''),
+        senderName: String(data.senderName ?? ''),
+        recipientName: String(data.recipientName ?? ''),
+        ipAddress: String(data.ipAddress ?? 'Unknown'),
+        deviceType:
+          data.deviceType === 'Mobile' || data.deviceType === 'Tablet'
+            ? data.deviceType
+            : 'Desktop',
+        os: String(data.os ?? 'Unknown'),
+        browser: String(data.browser ?? 'Browser'),
+        durationSeconds: Number(data.durationSeconds ?? 1),
+        mimeType: data.mimeType === 'video/mp4' ? 'video/mp4' : 'video/webm',
+        fileSizeBytes: Number(data.fileSizeBytes ?? 0),
+        createdAtIso: timestampToIso(data.createdAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'reaction_videos');
+  }
+
+  return { images, videos };
 }
 
 export async function fetchReactionVideoBlobUrl(reactionId: string): Promise<string> {
@@ -335,6 +466,14 @@ export async function deleteReactionRecord(reactionId: string): Promise<void> {
     await deleteDoc(doc(db, 'reaction_videos', reactionId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `reaction_videos/${reactionId}`);
+  }
+}
+
+export async function deleteReactionImageRecord(reactionId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'reaction_images', reactionId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `reaction_images/${reactionId}`);
   }
 }
 

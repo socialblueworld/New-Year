@@ -3,6 +3,7 @@ import { SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { wishoraAudio } from '../../lib/audio';
 import type { WishTheme } from '../../types/wishora';
+import { WinterCornerDecorations } from '../WinterCornerDecorations';
 
 interface YearTransition2027Props {
   theme: WishTheme;
@@ -349,7 +350,8 @@ export function YearTransition2027({
     <div
       className="relative flex min-h-screen w-full flex-col overflow-hidden"
       style={{
-        background: `linear-gradient(180deg, #040511 0%, #0C1029 48%, #151438 82%, #070817 100%)`,
+        background:
+          'linear-gradient(180deg, #121A40 0%, #1A2653 46%, #243572 78%, #131C40 100%)',
       }}
     >
       {/* Animated Winter Sky Canvas */}
@@ -359,15 +361,27 @@ export function YearTransition2027({
         className="pointer-events-none absolute inset-0 h-full w-full"
       />
 
+      {/* Extra festive multi-color aurora sky glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-60"
+        style={{
+          background:
+            'radial-gradient(ellipse 52% 40% at 20% 28%, rgba(45,212,191,0.22), transparent 68%), radial-gradient(ellipse 46% 36% at 82% 24%, rgba(220,67,107,0.20), transparent 66%), radial-gradient(ellipse 55% 40% at 50% 60%, rgba(125,211,252,0.16), transparent 72%)',
+        }}
+      />
+
       {/* Ambient Sky Flash when big fireworks burst */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-500"
         style={{
-          opacity: skyFlash * 0.22,
+          opacity: skyFlash * 0.26,
           background: `radial-gradient(circle at 50% 25%, ${theme.accentHex}, transparent 68%)`,
         }}
       />
+
+      <WinterCornerDecorations variant="full" position="absolute" reducedMotion={reducedMotion} />
 
       {/* Top Controls */}
       <div className="relative z-30 flex items-center justify-between px-4 py-4 sm:px-8">

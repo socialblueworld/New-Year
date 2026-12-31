@@ -2,6 +2,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Camera,
   Check,
   Copy,
   Database,
@@ -26,6 +27,7 @@ import { formatTargetSummary } from '../lib/countdown';
 import { wishoraStore } from '../lib/store';
 import type { AppRoute, ServerConfig, Wish, WishTheme } from '../types/wishora';
 import { AdminInformationSection } from './AdminInformationSection';
+import { AdminReactionsSection } from './AdminReactionsSection';
 
 interface AdminDashboardProps {
   wishes: Wish[];
@@ -35,7 +37,7 @@ interface AdminDashboardProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type AdminSection = 'overview' | 'wishes' | 'information' | 'themes' | 'schema' | 'settings';
+type AdminSection = 'overview' | 'wishes' | 'reactions' | 'information' | 'themes' | 'schema' | 'settings';
 type DateRange = '7d' | '30d' | 'all';
 
 const POSTGRES_REFERENCE_SCHEMA = `-- Wishora PostgreSQL Reference Schema (Cloud SQL / Supabase ready)
@@ -58,7 +60,7 @@ CREATE TABLE wishes (
   sender_name TEXT,
   personal_message TEXT CHECK (char_length(personal_message) <= 200),
   selected_theme_id TEXT NOT NULL REFERENCES themes(id),
-  reveal_steps JSONB NOT NULL DEFAULT '["envelope","balloons_lanterns","gift_box"]',
+  reveal_steps JSONB NOT NULL DEFAULT '["envelope","balloons_lanterns","winter_snowglobe"]',
   ambient_music BOOLEAN NOT NULL DEFAULT TRUE,
   celebration_target_mode TEXT NOT NULL DEFAULT 'local_midnight' CHECK (celebration_target_mode IN ('local_midnight', 'custom')),
   celebration_target_at TIMESTAMPTZ,
@@ -87,6 +89,7 @@ CREATE TABLE reaction_videos (
   id TEXT PRIMARY KEY,
   visit_id TEXT REFERENCES visitor_logs(id) ON DELETE SET NULL,
   wish_slug TEXT NOT NULL,
+  sender_name TEXT NOT NULL DEFAULT '',
   recipient_name TEXT NOT NULL DEFAULT '',
   ip_address TEXT NOT NULL,
   device_type TEXT NOT NULL CHECK (device_type IN ('Mobile', 'Tablet', 'Desktop')),
@@ -95,6 +98,20 @@ CREATE TABLE reaction_videos (
   duration_seconds INTEGER NOT NULL CHECK (duration_seconds BETWEEN 1 AND 15),
   mime_type TEXT NOT NULL CHECK (mime_type IN ('video/webm', 'video/mp4')),
   file_size_bytes INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE reaction_images (
+  id TEXT PRIMARY KEY,
+  visit_id TEXT REFERENCES visitor_logs(id) ON DELETE SET NULL,
+  wish_slug TEXT NOT NULL,
+  sender_name TEXT NOT NULL DEFAULT '',
+  recipient_name TEXT NOT NULL DEFAULT '',
+  image_data_url TEXT NOT NULL,
+  ip_address TEXT NOT NULL,
+  device_type TEXT NOT NULL CHECK (device_type IN ('Mobile', 'Tablet', 'Desktop')),
+  os TEXT NOT NULL,
+  browser TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );`;
 
@@ -333,6 +350,7 @@ export function AdminDashboard({
   const navItems: { id: AdminSection; label: string; icon: typeof BarChart3 }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'wishes', label: 'Wishes', icon: Heart },
+    { id: 'reactions', label: 'Reactions', icon: Camera },
     { id: 'information', label: 'Information', icon: Info },
     { id: 'themes', label: 'Themes', icon: Palette },
     { id: 'schema', label: 'Database Schema', icon: Database },
@@ -780,8 +798,15 @@ export function AdminDashboard({
           </div>
         )}
 
+        {/* REACTIONS (Image & Video Reaction Gallery) */}
+        {section === 'reactions' && (
+          <AdminReactionsSection wishes={wishes} onNavigate={onNavigate} />
+        )}
+
         {/* INFORMATION (Visitor Logs & Opt-In Reaction Videos) */}
-        {section === 'information' && <AdminInformationSection />}
+        {section === 'information' && (
+          <AdminInformationSection onOpenReactions={() => setSection('reactions')} />
+        )}
 
         {/* THEMES MANAGER */}
         {section === 'themes' && (

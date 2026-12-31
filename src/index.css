@@ -2,13 +2,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-midnight: #080817;
-  --color-navy: #10152f;
-  --color-surface: #141b38;
-  --color-gold: #ffd36a;
-  --color-gold-warm: #f5a623;
-  --color-violet: #8b35ff;
-  --color-royal-blue: #287bff;
+  --color-navy-royal: #1a2653;
+  --color-navy-deep: #131c40;
+  --color-navy-tile: #202d5f;
+  --color-cream: #faf3e7;
+  --color-cream-pure: #fffdf9;
+  --color-cream-muted: #efe5d3;
+  --color-cream-border: #e4d7c1;
+  --color-ink-navy: #1a244a;
+  --color-ink-muted: #555e7a;
+  --color-gold: #f2c264;
+  --color-gold-warm: #dfa842;
+  --color-crimson: #c82e58;
+  --color-crimson-deep: #b0244a;
+  --color-crimson-soft: #e04b73;
   --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -16,15 +23,16 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #080817;
-  --bg-surface: #10152f;
-  --bg-elevated: #141b38;
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
-  --accent-gold: #ffd36a;
-  --accent-gold-warm: #f5a623;
-  --accent-violet: #8b35ff;
+  --bg-canvas: #1a2653;
+  --bg-surface: #202d5f;
+  --bg-elevated: #25336a;
+  --bg-cream: #faf3e7;
+  --border-subtle: rgba(242, 194, 100, 0.24);
+  --text-primary: #fffdf9;
+  --text-muted: #cfd6ea;
+  --accent-gold: #f2c264;
+  --accent-gold-warm: #dfa842;
+  --accent-crimson: #c82e58;
 }
 
 html {
@@ -55,61 +63,120 @@ body {
 }
 
 .gold-foil-text {
-  background: linear-gradient(180deg, #fff5d1 0%, #ffd36a 48%, #d98916 100%);
+  background: linear-gradient(180deg, #fff5d6 0%, #f2c264 56%, #d99b34 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* Primary celebratory rose-crimson CTA button matching reference cards */
+.crimson-button,
 .gold-button {
-  background: linear-gradient(135deg, #ffe28d 0%, #f5a623 100%);
-  color: #0b0d1f;
+  background: linear-gradient(180deg, #dc436b 0%, #c42953 100%);
+  color: #fffdf9;
+  box-shadow: 0 12px 28px -10px rgba(196, 41, 83, 0.58);
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease, box-shadow 160ms ease;
 }
 
+.crimson-button:hover:not(:disabled),
 .gold-button:hover:not(:disabled) {
   filter: brightness(1.06);
   transform: translateY(-1px);
-  box-shadow: 0 10px 30px -10px rgba(245, 166, 35, 0.55);
+  box-shadow: 0 16px 34px -10px rgba(220, 67, 107, 0.65);
 }
 
+.crimson-button:active:not(:disabled),
 .gold-button:active:not(:disabled) {
   transform: translateY(0px) scale(0.99);
+}
+
+.marigold-button {
+  background: linear-gradient(180deg, #f7d47f 0%, #e5ae47 100%);
+  color: #19234a;
+  box-shadow: 0 10px 24px -10px rgba(229, 174, 71, 0.55);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease;
+}
+
+.marigold-button:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
 }
 
 .text-balance {
   text-wrap: balance;
 }
 
+.cream-card {
+  background-color: #faf3e7;
+  color: #1a244a;
+  border: 1px solid #e4d7c1;
+  box-shadow: 0 24px 60px -28px rgba(7, 12, 34, 0.55);
+}
+
+.cream-surface {
+  background-color: #fffdf9;
+  color: #1a244a;
+  border: 1px solid #e4d7c1;
+}
+
 .hairline-panel {
-  background-color: rgba(16, 21, 47, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(25, 36, 78, 0.88);
+  border: 1px solid rgba(242, 194, 100, 0.24);
+}
+
+.velvet-glass-panel {
+  background: linear-gradient(180deg, rgba(31, 44, 92, 0.86) 0%, rgba(20, 29, 66, 0.92) 100%);
+  border: 1px solid rgba(242, 194, 100, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes wishoraEq {
+  0%, 100% {
+    height: 4px;
+    opacity: 0.72;
+  }
+  50% {
+    height: 14px;
+    opacity: 1;
+  }
+}
+
+.wishora-eq-bar {
+  height: 6px;
+  animation: wishoraEq 0.78s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .gold-button {
+  .crimson-button,
+  .gold-button,
+  .marigold-button {
     transition: none;
+  }
+  .wishora-eq-bar {
+    animation: none;
+    height: 8px;
   }
 }
 
-/* Subtle custom dark scrollbars */
+/* Subtle custom royal navy scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080817;
+  background: #131c40;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(242, 194, 100, 0.3);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 211, 106, 0.4);
+  background: rgba(242, 194, 100, 0.55);
 }
